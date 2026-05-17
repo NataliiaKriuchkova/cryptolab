@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Цифровий підпис')}"></head>
+<body class="d-flex">
+<nav th:replace="~{layout :: sidebar(${activePage}, ${labs})}"></nav>
+<div id="main-content" class="flex-grow-1 d-flex flex-column">
+    <header th:replace="~{layout :: navbar('Лаб. №10 — Цифровий підпис', ${activePage})}"></header>
+    <main class="page-content flex-grow-1 p-4">
+
+        <div class="lab-header mb-4">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <div class="lab-icon-wrap bg-warning bg-opacity-10 text-warning">
+                    <i class="bi bi-pen fs-3"></i>
+                </div>
+                <div>
+                    <h1 class="h3 mb-0 fw-bold">Лабораторна робота №10</h1>
+                    <p class="text-muted mb-0">Електронний цифровий підпис · Схема Ель-Гамаля</p>
+                </div>
+                <span class="badge bg-warning text-dark ms-auto fs-6 px-3 py-2">Варіант 6</span>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent d-flex justify-content-between"
+                 data-bs-toggle="collapse" data-bs-target="#theory" style="cursor:pointer">
+                <span class="fw-semibold"><i class="bi bi-book me-2 text-warning"></i>Теоретична довідка</span>
+                <i class="bi bi-chevron-down"></i>
+            </div>
+            <div id="theory" class="collapse show">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="formula-box">
+                                <div class="formula-label">Генерація ключів</div>
+                                <div class="formula-text">y = gˣ mod p<br>Відкр: (p, g, y)<br>Закр: x</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="formula-box">
+                                <div class="formula-label">Підписання</div>
+                                <div class="formula-text">a = gᵏ mod p<br>b = (m−xa)k⁻¹ mod(p−1)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="formula-box">
+                                <div class="formula-label">Перевірка</div>
+                                <div class="formula-text">yᵃ·aᵇ ≡ gᵐ (mod p)</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alert alert-warning mt-3 mb-0">
+                        <i class="bi bi-tools me-2"></i>
+                        <strong>Статус:</strong> Реалізація ЕЦП Ель-Гамаль в процесі розробки.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs mb-0" id="dsaTabs">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabSign">
+                    <i class="bi bi-pen me-1"></i>Підписати
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabVerify">
+                    <i class="bi bi-check-circle me-1"></i>Перевірити
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Sign tab -->
+            <div class="tab-pane fade show active" id="tabSign">
+                <form action="/lab10/sign" method="post">
+                    <div class="card border-0 shadow-sm" style="border-radius:0 0 14px 14px !important;">
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-medium">Повідомлення (хеш m)</label>
+                                    <input type="text" name="message" class="form-control cipher-key-input"
+                                           placeholder="Ціле число m" value="10">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-medium">Просте p</label>
+                                    <input type="number" name="p" class="form-control cipher-key-input" placeholder="23" value="23">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-medium">Корінь g</label>
+                                    <input type="number" name="g" class="form-control cipher-key-input" placeholder="5" value="5">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-medium">Приватний x</label>
+                                    <input type="number" name="x" class="form-control cipher-key-input" placeholder="4" value="4">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-medium">Сесійний k</label>
+                                    <input type="number" name="k" class="form-control cipher-key-input" placeholder="6" value="6">
+                                    <div class="form-text">НСД(k, p-1) = 1</div>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-warning text-dark">
+                                        <i class="bi bi-pen me-2"></i>Підписати
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Verify tab -->
+            <div class="tab-pane fade" id="tabVerify">
+                <form action="/lab10/verify" method="post">
+                    <div class="card border-0 shadow-sm" style="border-radius:0 0 14px 14px !important;">
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-medium">Повідомлення m</label>
+                                    <input type="text" name="message" class="form-control" placeholder="10">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-medium">Підпис (a, b)</label>
+                                    <input type="text" name="signature" class="form-control"
+                                           placeholder="2,13" th:value="${request != null ? request.key : ''}">
+                                    <div class="form-text">Формат: a,b</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">p</label>
+                                    <input type="number" name="p" class="form-control" placeholder="23" value="23">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">g</label>
+                                    <input type="number" name="g" class="form-control" placeholder="5" value="5">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">Відкритий ключ y</label>
+                                    <input type="number" name="y" class="form-control" placeholder="8">
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-check-circle me-2"></i>Перевірити підпис
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div th:if="${result}" class="mt-4">
+            <div th:if="${!result.success}" class="alert alert-danger d-flex gap-3">
+                <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+                <span th:text="${result.errorMessage}"></span>
+            </div>
+            <div th:if="${result.success}">
+                <div class="card border-0 shadow-sm" style="border-left:4px solid #10b981 !important;">
+                    <div class="card-header bg-transparent">
+          <span class="fw-semibold text-success">
+            <i class="bi bi-check-circle-fill me-2"></i>Результат
+          </span>
+                    </div>
+                    <div class="card-body">
+          <textarea id="resultText" class="form-control cipher-textarea cipher-result"
+                    rows="4" readonly th:text="${result.outputText}"></textarea>
+                    </div>
+                </div>
+                <div class="card border-0 shadow-sm mt-3"
+                     th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
+                    <div class="card-header bg-transparent d-flex justify-content-between"
+                         data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
+                        <span class="fw-semibold"><i class="bi bi-list-ol me-2 text-info"></i>Покроковий розбір</span>
+                        <i class="bi bi-chevron-down"></i>
+                    </div>
+                    <div id="steps" class="collapse show">
+                        <div class="steps-container">
+                            <div th:each="step : ${result.steps}"
+                                 th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' : 'step-line'"
+                                 th:text="${step}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    <footer th:replace="~{layout :: footer}"></footer>
+</div>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

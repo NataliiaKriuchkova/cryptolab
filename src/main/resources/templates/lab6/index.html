@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('РСЛЗЗ (LFSR)')}"></head>
+<body class="d-flex">
+<nav th:replace="~{layout :: sidebar(${activePage}, ${labs})}"></nav>
+<div id="main-content" class="flex-grow-1 d-flex flex-column">
+    <header th:replace="~{layout :: navbar('Лаб. №6 — РСЛЗЗ (LFSR)', ${activePage})}"></header>
+    <main class="page-content flex-grow-1 p-4">
+
+        <div class="lab-header mb-4">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <div class="lab-icon-wrap bg-secondary bg-opacity-10 text-secondary">
+                    <i class="bi bi-cpu fs-3"></i>
+                </div>
+                <div>
+                    <h1 class="h3 mb-0 fw-bold">Лабораторна робота №6</h1>
+                    <p class="text-muted mb-0">Регістр зсуву з лінійним зворотним зв'язком (РСЛЗЗ / LFSR)</p>
+                </div>
+                <span class="badge bg-secondary ms-auto fs-6 px-3 py-2">Варіант 6</span>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent d-flex justify-content-between"
+                 data-bs-toggle="collapse" data-bs-target="#theory" style="cursor:pointer">
+                <span class="fw-semibold"><i class="bi bi-book me-2 text-secondary"></i>Теоретична довідка</span>
+                <i class="bi bi-chevron-down"></i>
+            </div>
+            <div id="theory" class="collapse show">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="formula-box">
+                                <div class="formula-label">Формула вихідного біту</div>
+                                <div class="formula-text">b_n = b_{t1} ⊕ b_{t2} ⊕ ... (mod 2)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="formula-box">
+                                <div class="formula-label">Характеристичний поліном</div>
+                                <div class="formula-text">x⁸ + x⁴ + x³ + x² + 1</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alert alert-warning mt-3 mb-0">
+                        <i class="bi bi-tools me-2"></i>
+                        <strong>Статус:</strong> Повна реалізація LFSR з візуалізацією регістру в процесі.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form action="/lab6/process" method="post">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent">
+                            <span class="fw-semibold"><i class="bi bi-sliders me-2 text-secondary"></i>Параметри РСЛЗЗ</span>
+                        </div>
+                        <div class="card-body d-flex flex-column gap-3">
+                            <div>
+                                <label class="form-label fw-medium">Початковий стан регістру</label>
+                                <input type="text" name="initialState" class="form-control cipher-key-input"
+                                       placeholder="10110100"
+                                       th:value="${request != null ? request.inputText : '10110100'}">
+                                <div class="form-text">Двійкова послідовність (наприклад: 10110100)</div>
+                            </div>
+                            <div>
+                                <label class="form-label fw-medium">Поліном зворотного зв'язку (відводи)</label>
+                                <input type="text" name="polynomial" class="form-control cipher-key-input"
+                                       placeholder="8,4,3,2"
+                                       th:value="${request != null ? request.key : '8,4,3,2'}">
+                                <div class="form-text">Номери відводів через кому. Запис (8,4,3,2,0) → x⁸+x⁴+x³+x²+1</div>
+                            </div>
+                            <div>
+                                <label class="form-label fw-medium">Кількість вихідних бітів</label>
+                                <input type="number" name="outputBits" class="form-control cipher-key-input"
+                                       min="1" max="256" placeholder="16"
+                                       th:value="${request != null ? request.key2 : '16'}">
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-secondary btn-lg">
+                                    <i class="bi bi-play-fill me-2"></i>Генерувати послідовність
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-header bg-transparent">
+                            <span class="fw-semibold"><i class="bi bi-bar-chart me-2 text-secondary"></i>Візуалізація</span>
+                        </div>
+                        <div class="card-body">
+                            <!-- Bit register visualization -->
+                            <p class="text-muted small mb-2">Стан регістру (початковий стан):</p>
+                            <div class="bit-register mb-3" id="bitRegister">
+                                <div class="bit-cell bit-1">1</div>
+                                <div class="bit-cell bit-0">0</div>
+                                <div class="bit-cell bit-1">1</div>
+                                <div class="bit-cell bit-1">1</div>
+                                <div class="bit-cell bit-0">0</div>
+                                <div class="bit-cell bit-1">1</div>
+                                <div class="bit-cell bit-0">0</div>
+                                <div class="bit-cell bit-0">0</div>
+                            </div>
+                            <p class="text-muted small">Введіть початковий стан і натисніть "Генерувати"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div th:if="${result}" class="mt-4">
+            <div th:if="${!result.success}" class="alert alert-danger d-flex gap-3">
+                <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+                <span th:text="${result.errorMessage}"></span>
+            </div>
+            <div th:if="${result.success}">
+                <div class="card border-0 shadow-sm" style="border-left:4px solid #10b981 !important;">
+                    <div class="card-header bg-transparent d-flex justify-content-between flex-wrap gap-2">
+          <span class="fw-semibold text-success">
+            <i class="bi bi-check-circle-fill me-2"></i>Згенерована послідовність
+          </span>
+                        <button type="button" class="btn btn-sm btn-outline-success" onclick="copyResult()">
+                            <i class="bi bi-clipboard me-1"></i>Копіювати
+                        </button>
+                    </div>
+                    <div class="card-body">
+          <textarea id="resultText" class="form-control cipher-textarea cipher-result"
+                    rows="4" readonly th:text="${result.outputText}"></textarea>
+                    </div>
+                </div>
+                <div class="card border-0 shadow-sm mt-3"
+                     th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
+                    <div class="card-header bg-transparent d-flex justify-content-between"
+                         data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
+                        <span class="fw-semibold"><i class="bi bi-list-ol me-2 text-info"></i>Покроковий розбір</span>
+                        <i class="bi bi-chevron-down"></i>
+                    </div>
+                    <div id="steps" class="collapse show">
+                        <div class="steps-container">
+                            <div th:each="step : ${result.steps}"
+                                 th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' : 'step-line'"
+                                 th:text="${step}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    <footer th:replace="~{layout :: footer}"></footer>
+</div>
+<div th:replace="~{layout :: scripts}"></div>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const stateInput = document.querySelector('[name=initialState]');
+      if (stateInput) {
+        stateInput.addEventListener('input', () => {
+          const bits = stateInput.value.replace(/[^01]/g, '');
+          const reg = document.getElementById('bitRegister');
+          if (reg && bits.length > 0) {
+            reg.innerHTML = bits.split('').map(b =>
+              `<div class="bit-cell bit-${b}">${b}</div>`).join('');
+          }
+        });
+      }
+    });
+</script>
+</body>
+</html>

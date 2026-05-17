@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!-- templates/index.html — ГОЛОВНА СТОРІНКА (Dashboard) -->
+<!-- НЕ містить form із th:object — це не лабораторна сторінка! -->
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{layout :: head('Головна')}"></head>
+
+<body class="d-flex">
+
+<nav th:replace="~{layout :: sidebar(${activePage}, ${labs})}"></nav>
+
+<div id="main-content" class="flex-grow-1 d-flex flex-column">
+
+    <header th:replace="~{layout :: navbar('Головна', ${activePage})}"></header>
+
+    <main class="page-content flex-grow-1 p-4">
+
+        <!-- ═══ Hero ════════════════════════════════════════════════════ -->
+        <div class="hero-section mb-5 p-4 rounded-3">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="brand-icon"
+                             style="width:56px;height:56px;border-radius:14px;font-size:1.4rem;flex-shrink:0;">
+                            <i class="bi bi-shield-lock-fill"></i>
+                        </div>
+                        <div>
+                            <h1 class="h2 fw-bold mb-0">CryptoLab</h1>
+                            <p class="mb-0" style="opacity:.75;">
+                                Інформаційна безпека · Магістратура · Комп'ютерні науки
+                            </p>
+                        </div>
+                    </div>
+                    <p class="mb-0" style="opacity:.85;max-width:520px;">
+                        Веб-застосунок для демонстрації алгоритмів шифрування та
+                        криптоаналізу. Усі алгоритми реалізовані вручну без готових
+                        криптографічних бібліотек.
+                    </p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <span class="badge bg-light text-dark fs-6 px-3 py-2">
+                        <i class="bi bi-person-badge me-2"></i>Варіант 6
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ Stats row ════════════════════════════════════════════════ -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center">
+                    <div class="card-body py-3">
+                        <div class="fs-2 fw-bold text-primary">11</div>
+                        <div class="small text-muted">Лабораторних</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center">
+                    <div class="card-body py-3">
+                        <div class="fs-2 fw-bold text-success">6</div>
+                        <div class="small text-muted">Варіант</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center">
+                    <div class="card-body py-3">
+                        <div class="fs-2 fw-bold text-info">Java 17</div>
+                        <div class="small text-muted">Платформа</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center">
+                    <div class="card-body py-3">
+                        <div class="fs-2 fw-bold text-warning">REST</div>
+                        <div class="small text-muted">Spring MVC</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ Labs Grid ════════════════════════════════════════════════ -->
+        <h2 class="h5 fw-bold mb-3" style="color: var(--text-secondary);">
+            <i class="bi bi-collection me-2"></i>Лабораторні роботи
+        </h2>
+
+        <div class="row g-3">
+            <div class="col-md-6 col-xl-4" th:each="lab : ${labs}">
+                <a th:href="${lab.url}" class="lab-card card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start gap-3">
+                            <span th:class="'badge fs-6 px-2 py-2 ' + ${lab.badgeColor}"
+                                  th:text="${lab.number}"
+                                  style="border-radius:8px;min-width:36px;text-align:center;line-height:1.4;">
+                            </span>
+                            <div class="flex-grow-1 min-width-0">
+                                <h3 class="h6 fw-bold mb-1" th:text="${lab.title}"></h3>
+                                <p class="text-muted small mb-0" th:text="${lab.subtitle}"></p>
+                            </div>
+                            <i th:class="${lab.icon} + ' fs-5 text-muted flex-shrink-0'"></i>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- ═══ Tech Stack ═══════════════════════════════════════════════ -->
+        <div class="card border-0 shadow-sm mt-4"
+             style="border-left: 3px solid var(--accent-blue) !important;">
+            <div class="card-body d-flex flex-wrap gap-2 align-items-center py-3">
+                <span class="text-muted small fw-semibold me-1">Стек:</span>
+                <span class="badge bg-primary   bg-opacity-10 text-primary   px-3 py-2">Java 17</span>
+                <span class="badge bg-success   bg-opacity-10 text-success   px-3 py-2">Spring Boot 3</span>
+                <span class="badge bg-info      bg-opacity-10 text-info      px-3 py-2">Thymeleaf 3.1</span>
+                <span class="badge bg-warning   bg-opacity-10 text-warning   px-3 py-2">Bootstrap 5.3</span>
+                <span class="badge bg-danger    bg-opacity-10 text-danger    px-3 py-2">Maven</span>
+                <span class="badge bg-secondary bg-opacity-10 text-secondary px-3 py-2">Lombok</span>
+            </div>
+        </div>
+
+    </main>
+
+    <footer th:replace="~{layout :: footer}"></footer>
+</div>
+
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>

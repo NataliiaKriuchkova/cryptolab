@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('RSA')}"></head>
+<body class="d-flex">
+<nav th:replace="~{layout :: sidebar(${activePage}, ${labs})}"></nav>
+<div id="main-content" class="flex-grow-1 d-flex flex-column">
+    <header th:replace="~{layout :: navbar('Лаб. №7 — RSA', ${activePage})}"></header>
+    <main class="page-content flex-grow-1 p-4">
+
+        <div class="lab-header mb-4">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <div class="lab-icon-wrap bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-key fs-3"></i>
+                </div>
+                <div>
+                    <h1 class="h3 mb-0 fw-bold">Лабораторна робота №7</h1>
+                    <p class="text-muted mb-0">Асиметричне шифрування · RSA</p>
+                </div>
+                <span class="badge bg-primary ms-auto fs-6 px-3 py-2">Варіант 6 · Повна реалізація ✓</span>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent d-flex justify-content-between"
+                 data-bs-toggle="collapse" data-bs-target="#theory" style="cursor:pointer">
+                <span class="fw-semibold"><i class="bi bi-book me-2 text-primary"></i>Теоретична довідка</span>
+                <i class="bi bi-chevron-down"></i>
+            </div>
+            <div id="theory" class="collapse show">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <div class="formula-box">
+                                <div class="formula-label">Крок 1</div>
+                                <div class="formula-text">N = p × q</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="formula-box">
+                                <div class="formula-label">Крок 2</div>
+                                <div class="formula-text">φ(N) = (p−1)(q−1)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="formula-box">
+                                <div class="formula-label">Шифрування</div>
+                                <div class="formula-text">C = Mᵉ mod N</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="formula-box">
+                                <div class="formula-label">Дешифрування</div>
+                                <div class="formula-text">M = Cᵈ mod N</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Three separate forms via Bootstrap tabs -->
+        <ul class="nav nav-tabs mb-0" id="rsaTabs">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabKeygen">
+                    <i class="bi bi-gear me-1"></i>Генерація ключів
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabEncrypt">
+                    <i class="bi bi-lock me-1"></i>Шифрування
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabDecrypt">
+                    <i class="bi bi-unlock me-1"></i>Дешифрування
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Keygen tab -->
+            <div class="tab-pane fade show active" id="tabKeygen">
+                <form action="/lab7/keygen" method="post">
+                    <div class="card border-0 shadow-sm" style="border-radius:0 0 14px 14px !important;">
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">Просте число p</label>
+                                    <input type="number" name="p" class="form-control cipher-key-input"
+                                           placeholder="7" value="7" min="2">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">Просте число q</label>
+                                    <input type="number" name="q" class="form-control cipher-key-input"
+                                           placeholder="11" value="11" min="2">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">Відкрита експонента e</label>
+                                    <input type="number" name="e" class="form-control cipher-key-input"
+                                           placeholder="13" value="13" min="2">
+                                    <div class="form-text">НСД(e, φ(N)) = 1</div>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-gear me-2"></i>Генерувати ключі
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Encrypt tab -->
+            <div class="tab-pane fade" id="tabEncrypt">
+                <form action="/lab7/encrypt" method="post">
+                    <div class="card border-0 shadow-sm" style="border-radius:0 0 14px 14px !important;">
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">Повідомлення M</label>
+                                    <input type="number" name="message" class="form-control cipher-key-input"
+                                           placeholder="10" value="10">
+                                    <div class="form-text">M &lt; N</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">Відкритий ключ e</label>
+                                    <input type="number" name="eKey" class="form-control cipher-key-input" placeholder="13">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">Модуль N</label>
+                                    <input type="number" name="nKey" class="form-control cipher-key-input" placeholder="77">
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-lock me-2"></i>Зашифрувати
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Decrypt tab -->
+            <div class="tab-pane fade" id="tabDecrypt">
+                <form action="/lab7/decrypt" method="post">
+                    <div class="card border-0 shadow-sm" style="border-radius:0 0 14px 14px !important;">
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">Шифротекст C</label>
+                                    <input type="number" name="ciphertext" class="form-control cipher-key-input" placeholder="10">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">Приватний ключ d</label>
+                                    <input type="number" name="dKey" class="form-control cipher-key-input" placeholder="37">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-medium">Модуль N</label>
+                                    <input type="number" name="nKey" class="form-control cipher-key-input" placeholder="77">
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-warning text-dark">
+                                        <i class="bi bi-unlock me-2"></i>Дешифрувати
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Result -->
+        <div th:if="${result}" class="mt-4">
+            <div th:if="${!result.success}" class="alert alert-danger d-flex gap-3">
+                <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+                <span th:text="${result.errorMessage}"></span>
+            </div>
+            <div th:if="${result.success}">
+                <div class="card border-0 shadow-sm" style="border-left:4px solid #10b981 !important;">
+                    <div class="card-header bg-transparent d-flex justify-content-between flex-wrap gap-2">
+                        <span class="fw-semibold text-success"><i class="bi bi-check-circle-fill me-2"></i>Результат</span>
+                        <button type="button" class="btn btn-sm btn-outline-success" onclick="copyResult()">
+                            <i class="bi bi-clipboard me-1"></i>Копіювати
+                        </button>
+                    </div>
+                    <div class="card-body">
+          <textarea id="resultText" class="form-control cipher-textarea cipher-result"
+                    rows="5" readonly th:text="${result.outputText}"></textarea>
+                    </div>
+                </div>
+                <div class="card border-0 shadow-sm mt-3"
+                     th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
+                    <div class="card-header bg-transparent d-flex justify-content-between"
+                         data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
+                        <span class="fw-semibold"><i class="bi bi-list-ol me-2 text-info"></i>Покроковий розбір</span>
+                        <i class="bi bi-chevron-down"></i>
+                    </div>
+                    <div id="steps" class="collapse show">
+                        <div class="steps-container">
+                            <div th:each="step : ${result.steps}"
+                                 th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' : 'step-line'"
+                                 th:text="${step}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    <footer th:replace="~{layout :: footer}"></footer>
+</div>
+<div th:replace="~{layout :: scripts}"></div>
+</body>
+</html>
