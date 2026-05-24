@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.*;
 import ua.edu.cryptolab.service.KeyGeneratorService;
 import ua.edu.cryptolab.service.cipher.HillCipherService;
 import ua.edu.cryptolab.service.cipher.VariantCipherService;
+import ua.edu.cryptolab.service.cipher.GammaCipherService;
+import ua.edu.cryptolab.service.cipher.InverseCongruentialGeneratorService;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -31,6 +33,8 @@ public class KeyGeneratorController {
     private final KeyGeneratorService keyGeneratorService;
     private final HillCipherService   hillCipherService;
     private final VariantCipherService variantCipherService;
+    private final GammaCipherService gammaCipherService;
+    private final InverseCongruentialGeneratorService icgService;
 
     // ── LAB 1 ────────────────────────────────────────────────────
 
@@ -106,5 +110,28 @@ public class KeyGeneratorController {
         result.put("key2", rowIds);
         result.put("key3", colIds);
         return result;
+    }
+
+    // ── LAB 3 ────────────────────────────────────────────────────
+
+    /**
+     * Гама XOR — випадкова послідовність літер заданої довжини.
+     * GET /api/keygen/gamma?length=11
+     */
+    @GetMapping("/gamma")
+    public Map<String, String> generateGamma(
+            @RequestParam(defaultValue = "11") int length) {
+        int l = Math.max(1, Math.min(length, 100));
+        return Map.of("key", gammaCipherService.generateGamma(l));
+    }
+
+    /**
+     * Інверсний конгруентний генератор — випадкові параметри a, b, m, X₀.
+     * GET /api/keygen/icg?length=11
+     */
+    @GetMapping("/icg")
+    public Map<String, String> generateIcgParams(
+            @RequestParam(defaultValue = "11") int length) {
+        return Map.of("key", icgService.generateParams(length));
     }
 }

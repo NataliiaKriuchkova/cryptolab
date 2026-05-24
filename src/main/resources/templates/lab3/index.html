@@ -1,96 +1,126 @@
 <!DOCTYPE html>
 <html lang="uk" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('Шифр Плейфера')}"></head>
+<head th:replace="~{layout :: head('Шифри гамування')}"></head>
 <body class="d-flex">
+
 <nav th:replace="~{layout :: sidebar(${activePage}, ${labs})}"></nav>
+
 <div id="main-content" class="flex-grow-1 d-flex flex-column">
-    <header th:replace="~{layout :: navbar('Лаб. №3 — Шифр Плейфера', ${activePage})}"></header>
+    <header th:replace="~{layout :: navbar('Лаб. №3 — Шифри гамування', ${activePage})}"></header>
+
     <main class="page-content flex-grow-1 p-4">
 
         <div class="lab-header mb-4">
             <div class="d-flex align-items-center gap-3 flex-wrap">
-                <div class="lab-icon-wrap bg-success bg-opacity-10 text-success">
-                    <i class="bi bi-grid-3x3 fs-3"></i>
+                <div class="lab-icon-wrap bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-wave-square fs-3"></i>
                 </div>
                 <div>
                     <h1 class="h3 mb-0 fw-bold">Лабораторна робота №3</h1>
-                    <p class="text-muted mb-0">Симетричне шифрування · Шифр Плейфера (біграмний)</p>
+                    <p class="text-muted mb-0">Шифри гамування · Генератори псевдовипадкових послідовностей</p>
                 </div>
-                <span class="badge bg-success ms-auto fs-6 px-3 py-2">Варіант 6</span>
-            </div>
-        </div>
-
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-transparent d-flex justify-content-between"
-                 data-bs-toggle="collapse" data-bs-target="#theory" style="cursor:pointer">
-                <span class="fw-semibold"><i class="bi bi-book me-2 text-success"></i>Теоретична довідка</span>
-                <i class="bi bi-chevron-down"></i>
-            </div>
-            <div id="theory" class="collapse show">
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="formula-box">
-                                <div class="formula-label">Матриця Плейфера</div>
-                                <div class="formula-text">5×5 (латиниця) або 6×6 (кирилиця)</div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="formula-box">
-                                <div class="formula-label">Шифрування біграм</div>
-                                <div class="formula-text">Правила: рядок / стовпець / прямокутник</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="alert alert-warning mt-3 mb-0">
-                        <i class="bi bi-tools me-2"></i>
-                        <strong>Статус:</strong> Реалізація алгоритму в процесі розробки.
-                        Зараз показується демонстраційний результат.
-                    </div>
-                </div>
+                <span class="badge bg-danger ms-auto fs-6 px-3 py-2">Варіант 6</span>
             </div>
         </div>
 
         <form action="/lab3/process" method="post">
+
+            <!-- Mode tabs -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body pb-0">
+                    <ul class="nav nav-tabs" id="modeTab">
+                        <li class="nav-item">
+                            <button class="nav-link" type="button" onclick="setMode('gamma', this)">
+                                XOR-шифрування (гама)
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" type="button" onclick="setMode('icg', this)">
+                                Інверсний генератор (ІКГ)
+                            </button>
+                        </li>
+                    </ul>
+                    <input type="hidden" name="mode" id="modeInput"
+                           th:value="${request != null ? request.mode : 'gamma'}">
+                </div>
+            </div>
+
             <div class="row g-4">
+
+                <!-- Input -->
                 <div class="col-lg-6">
                     <div class="card border-0 shadow-sm h-100">
                         <div class="card-header bg-transparent">
-                            <span class="fw-semibold"><i class="bi bi-pencil-square me-2 text-primary"></i>Вхідний текст</span>
+                            <span class="fw-semibold">
+                                <i class="bi bi-pencil-square me-2 text-danger"></i>
+                                <span id="inputLabel">Вхідний текст</span>
+                            </span>
                         </div>
                         <div class="card-body d-flex flex-column">
-            <textarea name="inputText" id="inputText" class="form-control cipher-textarea flex-grow-1"
-                      placeholder="Введіть текст латиницею..." rows="7"
-                      th:text="${request != null ? request.inputText : ''}"></textarea>
+                            <textarea name="inputText" id="inputText"
+                                      class="form-control cipher-textarea flex-grow-1"
+                                      placeholder="Введіть текст..." rows="7"
+                                      th:text="${request != null ? request.inputText : ''}"></textarea>
                             <small class="text-muted mt-2" id="charCount">0 символів</small>
                         </div>
                     </div>
                 </div>
+
+                <!-- Params -->
                 <div class="col-lg-6">
                     <div class="card border-0 shadow-sm h-100">
                         <div class="card-header bg-transparent">
-                            <span class="fw-semibold"><i class="bi bi-sliders me-2 text-warning"></i>Параметри</span>
+                            <span class="fw-semibold">
+                                <i class="bi bi-sliders me-2 text-warning"></i>Параметри
+                            </span>
                         </div>
                         <div class="card-body d-flex flex-column gap-3">
+
+                            <!-- KEY — гама або параметри ІКГ -->
                             <div>
-                                <label class="form-label fw-medium">Ключове слово</label>
-                                <input type="text" name="key" class="form-control cipher-key-input"
-                                       placeholder="MONARCHY"
-                                       th:value="${request != null ? request.key : 'MONARCHY'}">
-                                <div class="form-text">Латиниця, унікальні літери. I та J вважаються однаковими.</div>
+                                <label class="form-label fw-medium" id="key1Label">Гама (ключ)</label>
+                                <div class="input-group">
+                                    <input type="text" name="key" id="keyInput"
+                                           class="form-control cipher-key-input"
+                                           th:value="${request != null ? request.key : ''}">
+                                    <!-- Розмір гами для генерації -->
+                                    <input type="number" id="keySizeInput"
+                                           class="form-control" min="1" max="100" value="11"
+                                           style="max-width:72px" title="Довжина гами">
+                                    <button class="btn btn-outline-secondary" type="button"
+                                            title="Згенерувати" onclick="generateKey()">🎲</button>
+                                </div>
+                                <div class="form-text" id="keyHint">
+                                    🎲 Натисніть кубик — згенерується випадкова гама з 11 українських літер.
+                                </div>
                             </div>
-                            <div>
+
+                            <!-- KEY2 — довжина гами для ІКГ -->
+                            <div id="key2Block" style="display:none">
+                                <label class="form-label fw-medium">Довжина гами</label>
+                                <input type="number" name="key2" id="key2Input"
+                                       class="form-control" min="1" max="100" value="11"
+                                       th:value="${request != null and request.key2 != '' ? request.key2 : '11'}">
+                                <div class="form-text">
+                                    Кількість елементів послідовності для генерації.
+                                </div>
+                            </div>
+
+                            <!-- OPERATION — тільки для gamma режиму -->
+                            <div id="operationBlock">
                                 <label class="form-label fw-medium">Операція</label>
                                 <div class="operation-cards-grid">
-                                    <div class="operation-card selected" id="cardEncrypt" onclick="selectOp('encrypt')">
-                                        <input type="radio" name="operation" value="encrypt" id="opEncrypt" checked>
+                                    <div class="operation-card" id="cardEncrypt" onclick="selectOp('encrypt')">
+                                        <input type="radio" name="operation" value="encrypt" id="opEncrypt"
+                                               th:checked="${request == null or request.operation == 'encrypt'}">
                                         <label for="opEncrypt" style="cursor:pointer">
                                             <i class="bi bi-lock-fill text-success fs-4 d-block mb-1"></i>
                                             <strong>Зашифрувати</strong>
                                         </label>
                                     </div>
                                     <div class="operation-card" id="cardDecrypt" onclick="selectOp('decrypt')">
-                                        <input type="radio" name="operation" value="decrypt" id="opDecrypt">
+                                        <input type="radio" name="operation" value="decrypt" id="opDecrypt"
+                                               th:checked="${request != null and request.operation == 'decrypt'}">
                                         <label for="opDecrypt" style="cursor:pointer">
                                             <i class="bi bi-unlock-fill text-warning fs-4 d-block mb-1"></i>
                                             <strong>Дешифрувати</strong>
@@ -98,89 +128,193 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- BUTTONS -->
                             <div class="mt-auto d-grid gap-2">
-                                <button type="submit" class="btn btn-success btn-lg">
-                                    <i class="bi bi-play-fill me-2"></i>Виконати
+                                <button type="submit" class="btn btn-danger btn-lg">
+                                    <i class="bi bi-play-fill me-2"></i>
+                                    <span id="submitLabel">Виконати</span>
                                 </button>
-                                <button type="button" class="btn btn-outline-secondary" onclick="swapTexts()">
+                                <button type="button" class="btn btn-outline-secondary"
+                                        onclick="swapTexts()" id="swapBtn">
                                     <i class="bi bi-arrow-left-right me-2"></i>Результат → Вхід
                                 </button>
                             </div>
+
                         </div>
                     </div>
                 </div>
-            </div>
-        </form>
 
-        <div th:if="${result}" class="mt-4">
-            <div th:if="${!result.success}" class="alert alert-danger d-flex gap-3">
-                <i class="bi bi-exclamation-triangle-fill fs-4"></i>
-                <span th:text="${result.errorMessage}"></span>
-            </div>
-            <div th:if="${result.success}" class="row g-4">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm" style="border-left:4px solid #10b981 !important;">
-                        <div class="card-header bg-transparent">
-                            <div class="d-flex justify-content-between flex-wrap gap-2">
-              <span class="fw-semibold text-success">
-                <i class="bi bi-check-circle-fill me-2"></i>Результат
-              </span>
-                                <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="copyResult()">
-                                        <i class="bi bi-clipboard me-1"></i>Копіювати
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="downloadResult('lab3_playfair')">
-                                        <i class="bi bi-download me-1"></i>Зберегти
-                                    </button>
+            </div><!-- /.row -->
+
+            <!-- Result -->
+            <div th:if="${result}" class="mt-4">
+
+                <div th:if="${!result.success}"
+                     class="alert alert-danger d-flex align-items-center gap-3">
+                    <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+                    <span th:text="${result.errorMessage}"></span>
+                </div>
+
+                <div th:if="${result.success}" class="row g-4">
+                    <div class="col-12">
+                        <div class="card border-0 shadow-sm result-card">
+                            <div class="card-header bg-transparent">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <span class="fw-semibold text-success">
+                                        <i class="bi bi-check-circle-fill me-2"></i>Результат
+                                        <small class="text-muted fw-normal ms-2"
+                                               th:text="${result.timestamp}"></small>
+                                    </span>
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-sm btn-outline-success"
+                                                onclick="copyResult()">
+                                            <i class="bi bi-clipboard me-1"></i>Копіювати
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                                onclick="downloadResult('lab3_result')">
+                                            <i class="bi bi-download me-1"></i>Зберегти
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <textarea id="resultText"
+                                          class="form-control cipher-textarea cipher-result"
+                                          rows="4" readonly
+                                          th:text="${result.outputText}"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12"
+                         th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-transparent d-flex justify-content-between align-items-center"
+                                 data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
+                                <span class="fw-semibold">
+                                    <i class="bi bi-list-ol me-2 text-info"></i>Покроковий розбір
+                                    <span class="badge bg-secondary ms-2"
+                                          th:text="${#lists.size(result.steps.?[startsWith('КРОК')])} + ' кроків'"></span>
+                                </span>
+                                <i class="bi bi-chevron-down"></i>
+                            </div>
+                            <div id="steps" class="collapse show">
+                                <div class="steps-container">
+                                    <div th:each="step : ${result.steps}"
+                                         th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' : 'step-line'"
+                                         th:text="${step}"></div>
                                 </div>
                             </div>
                         </div>
-                        <div class="card-body">
-            <textarea id="resultText" class="form-control cipher-textarea cipher-result"
-                      rows="4" readonly th:text="${result.outputText}"></textarea>
-                        </div>
                     </div>
                 </div>
-                <div class="col-12" th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-header bg-transparent d-flex justify-content-between"
-                             data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
-                            <span class="fw-semibold"><i class="bi bi-list-ol me-2 text-info"></i>Покроковий розбір</span>
-                            <i class="bi bi-chevron-down"></i>
-                        </div>
-                        <div id="steps" class="collapse show">
-                            <div class="steps-container">
-                                <div th:each="step : ${result.steps}"
-                                     th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' : 'step-line'"
-                                     th:text="${step}"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+
             </div>
-        </div>
+
+        </form>
 
     </main>
     <footer th:replace="~{layout :: footer}"></footer>
 </div>
+
 <div th:replace="~{layout :: scripts}"></div>
+
 <script>
+    // ── MODE SWITCHING ─────────────────────────────────────────────
+    function setMode(mode, btn) {
+        document.getElementById('modeInput').value = mode;
+        document.querySelectorAll('#modeTab .nav-link')
+                .forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+
+        const key1Label      = document.getElementById('key1Label');
+        const keyHint        = document.getElementById('keyHint');
+        const keyInput       = document.getElementById('keyInput');
+        const keySizeInput   = document.getElementById('keySizeInput');
+        const key2Block      = document.getElementById('key2Block');
+        const operationBlock = document.getElementById('operationBlock');
+        const inputLabel     = document.getElementById('inputLabel');
+        const submitLabel    = document.getElementById('submitLabel');
+        const swapBtn        = document.getElementById('swapBtn');
+
+        if (mode === 'gamma') {
+            key1Label.innerText      = 'Гама (ключ-послідовність)';
+            keyInput.placeholder     = 'ЖУРИХИН';
+            keySizeInput.value       = 11;
+            keySizeInput.title       = 'Довжина гами';
+            keyHint.innerText        = '🎲 Генерується випадкова послідовність із N українських літер. ' +
+                                       'Гама має бути не коротша за текст. C_i = P_i ⊕ K_i.';
+            key2Block.style.display      = 'none';
+            operationBlock.style.display = 'block';
+            inputLabel.innerText         = 'Вхідний текст';
+            submitLabel.innerText        = 'Виконати';
+            swapBtn.style.display        = 'block';
+        }
+        else if (mode === 'icg') {
+            key1Label.innerText      = 'Параметри генератора (a  b  m  X₀)';
+            keyInput.placeholder     = '17 3 97 53';
+            keySizeInput.value       = 11;
+            keySizeInput.title       = 'Кількість елементів для генерації';
+            keyHint.innerText        = '🎲 Генеруються випадкові параметри. ' +
+                                       'X_{i+1} = (a · X_i⁻¹ + b) mod m. ' +
+                                       'Результат — гама з N літер.';
+            key2Block.style.display      = 'block';
+            operationBlock.style.display = 'none';
+            inputLabel.innerText         = 'Текст (не використовується в ІКГ)';
+            submitLabel.innerText        = 'Згенерувати гаму';
+            swapBtn.style.display        = 'none';
+        }
+    }
+
+    // ── KEY GENERATION ────────────────────────────────────────────
+    async function generateKey() {
+        const mode = document.getElementById('modeInput').value;
+        const size = document.getElementById('keySizeInput').value || 11;
+
+        if (mode === 'gamma') {
+            try {
+                const resp = await fetch(`/api/keygen/gamma?length=${size}`);
+                const data = await resp.json();
+                document.getElementById('keyInput').value = data.key;
+            } catch(e) { alert('Помилка генерації: ' + e.message); }
+        }
+        else if (mode === 'icg') {
+            try {
+                const resp = await fetch(`/api/keygen/icg?length=${size}`);
+                const data = await resp.json();
+                document.getElementById('keyInput').value = data.key;
+            } catch(e) { alert('Помилка генерації: ' + e.message); }
+        }
+    }
+
+    // ── OPERATION / SWAP ──────────────────────────────────────────
     function selectOp(op) {
-      document.getElementById('opEncrypt').checked = op === 'encrypt';
-      document.getElementById('opDecrypt').checked = op === 'decrypt';
-      document.getElementById('cardEncrypt').classList.toggle('selected', op === 'encrypt');
-      document.getElementById('cardDecrypt').classList.toggle('selected', op === 'decrypt');
+        document.getElementById('opEncrypt').checked = op === 'encrypt';
+        document.getElementById('opDecrypt').checked = op === 'decrypt';
+        document.getElementById('cardEncrypt').classList.toggle('selected', op === 'encrypt');
+        document.getElementById('cardDecrypt').classList.toggle('selected', op === 'decrypt');
     }
+
     function swapTexts() {
-      const r = document.getElementById('resultText');
-      const i = document.getElementById('inputText');
-      if (r?.value) { i.value = r.value; updateCharCount(); }
+        const r = document.getElementById('resultText');
+        const i = document.getElementById('inputText');
+        if (r?.value) { i.value = r.value; updateCharCount(); }
     }
+
+    // ── INIT ──────────────────────────────────────────────────────
     document.addEventListener('DOMContentLoaded', () => {
-      updateCharCount();
-      document.getElementById('inputText')?.addEventListener('input', updateCharCount);
-      document.getElementById('cardEncrypt').classList.add('selected');
+        updateCharCount();
+        document.getElementById('inputText')?.addEventListener('input', updateCharCount);
+
+        const currentMode = document.getElementById('modeInput').value || 'gamma';
+        const activeBtn   = document.querySelector(`[onclick="setMode('${currentMode}', this)"]`);
+        if (activeBtn) setMode(currentMode, activeBtn);
+
+        const activeOp = document.getElementById('opDecrypt')?.checked ? 'decrypt' : 'encrypt';
+        selectOp(activeOp);
     });
 </script>
+
 </body>
 </html>
