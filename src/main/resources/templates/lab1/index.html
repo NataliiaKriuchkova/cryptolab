@@ -105,31 +105,52 @@
                             <!-- KEY 1 -->
                             <div>
                                 <label class="form-label fw-medium">Ключ 1</label>
-                                <input type="text"
-                                       name="key"
-                                       id="keyInput"
-                                       class="form-control cipher-key-input"
-                                       placeholder="3 2 1 4 5"
-                                       th:value="${request != null ? request.key : '3 2 1 4 5'}">
+                                <div class="input-group">
+                                    <input type="text"
+                                           name="key"
+                                           id="keyInput"
+                                           class="form-control cipher-key-input"
+                                           placeholder="3 2 1 4 5"
+                                           th:value="${request != null ? request.key : '3 2 1 4 5'}">
+                                    <!-- Розмір ключа (block: кількість позицій; vertical: довжина слова) -->
+                                    <input type="number"
+                                           id="keySizeInput"
+                                           class="form-control"
+                                           min="2" max="20" value="5"
+                                           style="max-width:72px"
+                                           title="Розмір / довжина ключа">
+                                    <button class="btn btn-outline-secondary"
+                                            type="button"
+                                            title="Згенерувати випадковий ключ"
+                                            onclick="generateKey()">
+                                        🎲
+                                    </button>
+                                </div>
                                 <div class="form-text" id="keyHint">
-                                    Введіть числа від 1 до 5 у довільному порядку без повторів. Приклад: 3 2 1 4 5
+                                    🎲 Натисніть кубик для генерації. Розмір блоку (число праворуч) визначає довжину ключа. Для варіанту 6: розмір блоку = 5.
                                 </div>
                             </div>
 
-                            <!-- KEY 2 -->
+                            <!-- KEY 2 (тільки для режиму equivalent) -->
                             <div id="key2Block">
-
-                                <label class="form-label fw-medium">Ключ 2</label>
-
-                                <input type="text"
-                                       name="key2"
-                                       id="key2Input"
-                                       class="form-control cipher-key-input"
-                                       placeholder="АБРАМ"
-                                       th:value="${request != null ? request.key2 : ''}">
-
+                                <label class="form-label fw-medium">Ключ 2 <small class="text-muted fw-normal">(рядки)</small></label>
+                                <div class="input-group">
+                                    <input type="text"
+                                           name="key2"
+                                           id="key2Input"
+                                           class="form-control cipher-key-input"
+                                           placeholder="АБРАМ"
+                                           th:value="${request != null ? request.key2 : ''}">
+                                    <input type="number"
+                                           id="key2SizeInput"
+                                           class="form-control"
+                                           min="2" max="15" value="5"
+                                           style="max-width:72px"
+                                           title="Довжина ключа рядків">
+                                    <!-- key2 генерується разом із key1 кнопкою вище -->
+                                </div>
                                 <div class="form-text" id="key2Hint">
-                                    Другий ключ для перестановки рядків
+                                    Ключ рядків. Число праворуч — кількість рядків. Добуток (стовпці × рядки) — максимальна довжина повідомлення.
                                 </div>
                             </div>
 
@@ -214,7 +235,6 @@
                                         <small class="text-muted fw-normal ms-2"
                                                th:text="${result.timestamp}"></small>
                                     </span>
-                                    <!-- ACTIONS -->
                                     <div class="d-flex gap-2">
                                         <button type="button"
                                                 class="btn btn-sm btn-outline-success"
@@ -254,7 +274,7 @@
                                     Покроковий розбір
                                     <span class="badge bg-secondary ms-2"
                                           th:text="${#lists.size(result.steps.?[startsWith('КРОК')])} + ' кроків'"></span>
-                                    </span>
+                                </span>
                                 <i class="bi bi-chevron-down"></i>
                             </div>
                             <div id="steps" class="collapse show">
@@ -271,7 +291,7 @@
 
             </div> <!-- /th:if result -->
 
-        </form> <!-- ← ВИПРАВЛЕНО: закрито форму -->
+        </form>
 
     </main>
 
@@ -282,110 +302,137 @@
 <div th:replace="~{layout :: scripts}"></div>
 
 <script>
+    // =====================================================
+    // MODE SWITCHING
+    // =====================================================
+
+    function setMode(mode, btn) {
+
+        document.getElementById('modeInput').value = mode;
+
+        document.querySelectorAll('#modeTab .nav-link')
+            .forEach(tab => tab.classList.remove('active'));
+        btn.classList.add('active');
+
+        const keyHint      = document.getElementById('keyHint');
+        const keyInput     = document.getElementById('keyInput');
+        const keySizeInput = document.getElementById('keySizeInput');
+        const key2Block    = document.getElementById('key2Block');
+        const key2Hint     = document.getElementById('key2Hint');
+
+        // -------------------------------------------------
+        // BLOCK TRANSPOSITION
+        // -------------------------------------------------
+        if (mode === 'block') {
+
+            keyHint.innerText =
+                '🎲 Натисніть кубик для генерації. Розмір блоку (число праворуч) визначає довжину ключа. ' +
+                'Для варіанту 6: розмір блоку = 5.';
+            keyInput.placeholder = '3 1 5 2 4';
+            keySizeInput.value   = 5;
+            keySizeInput.title   = 'Розмір блоку';
+            key2Block.style.display = 'none';
+        }
+
+        // -------------------------------------------------
+        // VERTICAL TRANSPOSITION
+        // -------------------------------------------------
+        else if (mode === 'vertical') {
+
+            keyHint.innerText =
+                '🎲 Натисніть кубик для генерації. Число праворуч — довжина ключа (= кількість стовпців таблиці). ' +
+                'Ключ визначає порядок читання стовпців за алфавітним порядком літер.';
+            keyInput.placeholder = 'ДЯДИНА';
+            keySizeInput.value   = 6;
+            keySizeInput.title   = 'Довжина ключа (кількість стовпців)';
+            key2Block.style.display = 'none';
+        }
+
+        // -------------------------------------------------
+        // EQUIVALENT PERMUTATION (ЕП)
+        // -------------------------------------------------
+        else if (mode === 'equivalent') {
+
+            keyHint.innerText =
+                '🎲 Натисніть кубик — обидва ключі згенеруються разом. ' +
+                'Ключ 1 задає стовпці, Ключ 2 — рядки таблиці подвійної перестановки. ' +
+                'Текст повідомлення ≤ стовпці × рядки. Для варіанту 6: 3 × 5 = 15 символів.';
+            key2Hint.innerText =
+                'Ключ рядків. Число праворуч — кількість рядків. ' +
+                'Добуток (стовпці × рядки) — максимальна довжина повідомлення.';
+            keyInput.placeholder  = 'Ключ стовпців';
+            keySizeInput.value    = 3;
+            keySizeInput.title    = 'Кількість стовпців';
+
+            document.getElementById('key2SizeInput').value = 5;
+            key2Block.style.display = 'block';
+        }
+    }
 
     // =====================================================
-// MODE SWITCHING
-// =====================================================
+    // KEY GENERATION (звертається до /api/keygen/*)
+    // =====================================================
 
-function setMode(mode, btn) {
+    async function generateKey() {
+        const mode = document.getElementById('modeInput').value;
 
-    document.getElementById('modeInput').value = mode;
+        // ---- BLOCK ----
+        if (mode === 'block') {
+            const size = document.getElementById('keySizeInput').value || 5;
+            try {
+                const resp = await fetch(`/api/keygen/block?size=${size}`);
+                const data = await resp.json();
+                document.getElementById('keyInput').value = data.key;
+            } catch (e) {
+                alert('Помилка генерації: ' + e.message);
+            }
+        }
 
-    document.querySelectorAll('#modeTab .nav-link')
-        .forEach(tab => tab.classList.remove('active'));
+        // ---- VERTICAL ----
+        else if (mode === 'vertical') {
+            const length = document.getElementById('keySizeInput').value || 6;
+            try {
+                const resp = await fetch(`/api/keygen/vertical?length=${length}`);
+                const data = await resp.json();
+                document.getElementById('keyInput').value = data.key;
+            } catch (e) {
+                alert('Помилка генерації: ' + e.message);
+            }
+        }
 
-    btn.classList.add('active');
-
-    const keyHint    = document.getElementById('keyHint');
-    const keyInput   = document.getElementById('keyInput');
-
-    const key2Block  = document.getElementById('key2Block');
-
-    const key2Input  =
-        document.querySelector('input[name="key2"]');
-
-    const key2Hint   =
-        document.getElementById('key2Hint');
-
-    // =================================================
-    // BLOCK TRANSPOSITION
-    // =================================================
-
-    if (mode === 'block') {
-
-        keyHint.innerText =
-            'Введіть числа від 1 до 5 у довільному порядку без повторів. Приклад: 3 2 1 4 5';
-
-        keyInput.placeholder =
-            '3 2 1 4 5';
-
-        key2Block.style.display = 'none';
+        // ---- EQUIVALENT — генеруємо обидва ключі одним запитом ----
+        else if (mode === 'equivalent') {
+            const cols = document.getElementById('keySizeInput').value   || 3;
+            const rows = document.getElementById('key2SizeInput').value  || 5;
+            try {
+                const resp = await fetch(`/api/keygen/equivalent?cols=${cols}&rows=${rows}`);
+                const data = await resp.json();
+                document.getElementById('keyInput').value  = data.key;
+                document.getElementById('key2Input').value = data.key2;
+            } catch (e) {
+                alert('Помилка генерації: ' + e.message);
+            }
+        }
     }
-
-    // =================================================
-    // VERTICAL TRANSPOSITION
-    // =================================================
-
-    else if (mode === 'vertical') {
-
-        keyHint.innerText =
-            'Введіть слово-ключ. Приклад: ДЯДИНА';
-
-        keyInput.placeholder =
-            'Наприклад: ДЯДИНА';
-
-        key2Block.style.display = 'none';
-    }
-
-    // =================================================
-    // EQUIVALENT PERMUTATION (ЕП)
-    // =================================================
-
-    else if (mode === 'equivalent') {
-
-        keyHint.innerText =
-            'Ключ для перестановки стовпців при побудові подвійної перестановки. Приклад: ДЯДИНА';
-
-        key2Hint.innerText =
-            'Ключ для перестановки рядків при побудові подвійної перестановки. Приклад: АБРАМ';
-
-        keyInput.placeholder =
-            'Ключ стовпців';
-
-        key2Input.placeholder =
-            'Ключ рядків';
-
-        key2Block.style.display = 'block';
-    }
-}
-
 
     // =====================================================
     // OPERATION SWITCHING
     // =====================================================
 
     function selectOp(operation) {
-
         document.getElementById('opEncrypt').checked = operation === 'encrypt';
         document.getElementById('opDecrypt').checked = operation === 'decrypt';
-
-        document.getElementById('cardEncrypt')
-            .classList.toggle('selected', operation === 'encrypt');
-
-        document.getElementById('cardDecrypt')
-            .classList.toggle('selected', operation === 'decrypt');
+        document.getElementById('cardEncrypt').classList.toggle('selected', operation === 'encrypt');
+        document.getElementById('cardDecrypt').classList.toggle('selected', operation === 'decrypt');
     }
-
 
     // =====================================================
     // MOVE RESULT TO INPUT
     // =====================================================
 
     function swapTexts() {
-
         const resultText = document.getElementById('resultText');
         const inputText  = document.getElementById('inputText');
-
         if (resultText?.value) {
             inputText.value = resultText.value;
             updateCharCount();
@@ -399,7 +446,6 @@ function setMode(mode, btn) {
     document.addEventListener('DOMContentLoaded', () => {
 
         updateCharCount();
-
         document.getElementById('inputText')
             ?.addEventListener('input', updateCharCount);
 
@@ -412,7 +458,6 @@ function setMode(mode, btn) {
         const activeOp = document.getElementById('opDecrypt')?.checked ? 'decrypt' : 'encrypt';
         selectOp(activeOp);
     });
-
 </script>
 
 </body>

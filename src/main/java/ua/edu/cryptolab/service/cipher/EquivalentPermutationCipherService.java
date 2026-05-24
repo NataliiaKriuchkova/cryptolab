@@ -25,7 +25,8 @@ public class EquivalentPermutationCipherService {
     public CipherResult encrypt(CipherRequest request) {
 
         String inputText = request.getInputText()
-                .toUpperCase();
+                .toUpperCase()
+                .trim();
 
         String columnKey = request.getKey()
                 .toUpperCase()
@@ -42,210 +43,138 @@ public class EquivalentPermutationCipherService {
             validateKey(columnKey);
             validateKey(rowKey);
 
-            int[] columnOrder =
-                    buildColumnOrder(columnKey);
+            int[] columnOrder = buildColumnOrder(columnKey);
+            int[] rowOrder    = buildColumnOrder(rowKey);
 
-            int[] rowOrder =
-                    buildColumnOrder(rowKey);
-
-            int columns = columnKey.length();
-            int rows = rowKey.length();
-
+            int columns   = columnKey.length();
+            int rows      = rowKey.length();
             int tableSize = rows * columns;
 
             // ==================================================
-            // KEYS
+            // ПЕРЕВІРКА ДОВЖИНИ — текст не може бути довшим за tableSize
+            // ==================================================
+
+            if (inputText.length() > tableSize) {
+                return CipherResult.error(
+                        "Повідомлення (" + inputText.length() + " симв.) довше за розмір таблиці " +
+                                rows + " × " + columns + " = " + tableSize + " символів.\n" +
+                                "Оберіть довші ключі. Мінімальна довжина кожного ключа — " +
+                                (int) Math.ceil(Math.sqrt(inputText.length())) + " символів, " +
+                                "або збільшіть один із ключів так, щоб добуток їх довжин був ≥ " +
+                                inputText.length() + "."
+                );
+            }
+
+            // ==================================================
+            // КЛЮЧІ
             // ==================================================
 
             steps.add("Ключ стовпців: " + columnKey);
-
-            steps.add("Порядок стовпців: "
-                    + buildReadingOrder(columnOrder));
-
+            steps.add("Порядок стовпців: " + buildReadingOrder(columnOrder));
             steps.add("");
-
             steps.add("Ключ рядків: " + rowKey);
-
-            steps.add("Порядок рядків: "
-                    + buildReadingOrder(rowOrder));
-
+            steps.add("Порядок рядків: " + buildReadingOrder(rowOrder));
             steps.add("");
-
-            steps.add("Розмір таблиці: "
-                    + rows
-                    + " x "
-                    + columns);
+            steps.add("Розмір таблиці: " + rows + " × " + columns + " = " + tableSize + " символів");
 
             // ==================================================
-            // PADDING
+            // КРОК 1 — доповнення до tableSize
             // ==================================================
 
-            String paddedText =
-                    padText(inputText, tableSize);
+            String paddedText = padText(inputText, tableSize);
 
             steps.add("");
-
-            steps.add("КРОК 1 — доповнюємо текст:");
-
+            steps.add("КРОК 1 — доповнюємо текст до розміру таблиці (" + tableSize + " символів):");
             steps.add(paddedText);
 
             // ==================================================
-            // SOURCE TABLE
+            // КРОК 2 — записуємо в таблицю зліва-направо зверху-вниз
             // ==================================================
 
-            char[][] sourceTable =
-                    buildTable(
-                            paddedText,
-                            rows,
-                            columns
-                    );
+            char[][] sourceTable = buildTable(paddedText, rows, columns);
 
             steps.add("");
-
-            steps.add("КРОК 2 — початкова таблиця:");
-
+            steps.add("КРОК 2 — записуємо текст у таблицю рядками:");
             steps.addAll(buildTableSteps(sourceTable));
 
             // ==================================================
-            // COLUMN TRANSPOSITION
+            // КРОК 3 — перестановка стовпців за ключем стовпців
             // ==================================================
 
-            char[][] columnTable =
-                    transposeColumns(
-                            sourceTable,
-                            columnOrder
-                    );
+            char[][] colTable = transposeColumns(sourceTable, columnOrder);
 
             steps.add("");
-
-            steps.add("КРОК 3 — перестановка стовпців:");
-
-            steps.addAll(buildTableSteps(columnTable));
+            steps.add("КРОК 3 — перестановка стовпців (ключ: " + columnKey + "):");
+            steps.addAll(buildTableSteps(colTable));
 
             // ==================================================
-            // ROW TRANSPOSITION
+            // КРОК 4 — перестановка рядків за ключем рядків
             // ==================================================
 
-            char[][] finalTable =
-                    transposeRows(
-                            columnTable,
-                            rowOrder
-                    );
+            char[][] finalTable = transposeRows(colTable, rowOrder);
 
             steps.add("");
-
-            steps.add("КРОК 4 — перестановка рядків:");
-
+            steps.add("КРОК 4 — перестановка рядків (ключ: " + rowKey + "):");
             steps.addAll(buildTableSteps(finalTable));
 
             // ==================================================
-            // RESULT AFTER DOUBLE TRANSPOSITION
+            // КРОК 5 — читаємо таблицю — результат ПП
+            // ==================================================
+
+            StringBuilder ppResult = new StringBuilder();
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < columns; c++)
+                    ppResult.append(finalTable[r][c]);
+
+            steps.add("");
+            steps.add("КРОК 5 — читаємо таблицю зліва-направо зверху-вниз:");
+            steps.add("Результат подвійної перестановки (ПП): " + ppResult);
+
+            // ==================================================
+            // КРОК 6 — будуємо еквівалентний ключ простої перестановки
             // ==================================================
 
             steps.add("");
-
-            steps.add("КРОК 5 — читаємо таблицю:");
-
-            StringBuilder ppResult =
-                    new StringBuilder();
-
-            for (int row = 0; row < rows; row++) {
-
-                StringBuilder line =
-                        new StringBuilder();
-
-                for (int column = 0;
-                     column < columns;
-                     column++) {
-
-                    char symbol =
-                            finalTable[row][column];
-
-                    ppResult.append(symbol);
-
-                    line.append(symbol);
-                }
-
-                steps.add(line.toString());
-            }
-
+            steps.add("КРОК 6 — будуємо еквівалентний ключ простої перестановки (ЕП):");
             steps.add("");
-
-            steps.add("Результат подвійної перестановки:");
-
-            steps.add(ppResult.toString());
-
-            // ==================================================
-            // BUILD EQUIVALENT KEY
-            // ==================================================
-
-            steps.add("");
-
-            steps.add("КРОК 6 — будуємо еквівалентний ключ простої перестановки");
-
-            steps.add("");
-
-            steps.add("Початковий текст:");
-
+            steps.add("Початковий текст з позиціями:");
             steps.add(buildIndexedText(paddedText));
-
             steps.add("");
-
-            steps.add("Текст після подвійної перестановки:");
-
+            steps.add("Текст ПП з позиціями:");
             steps.add(buildIndexedText(ppResult.toString()));
 
             List<Integer> equivalentKey =
-                    buildEquivalentPermutationKey(
-                            paddedText,
-                            ppResult.toString(),
-                            steps
-                    );
+                    buildEquivalentPermutationKey(paddedText, ppResult.toString(), steps);
 
             steps.add("");
-
-            steps.add("Отриманий еквівалентний ключ:");
-
+            steps.add("Еквівалентний ключ ЕП:");
             steps.add(buildKeyString(equivalentKey));
 
             // ==================================================
-            // APPLY SIMPLE PERMUTATION
+            // КРОК 7 — застосовуємо просту перестановку з ключем ЕП
             // ==================================================
 
             steps.add("");
+            steps.add("КРОК 7 — застосовуємо просту перестановку з еквівалентним ключем:");
 
-            steps.add("КРОК 7 — застосовуємо просту перестановку");
-
-            String finalResult =
-                    applyEquivalentPermutation(
-                            paddedText,
-                            equivalentKey,
-                            steps
-                    );
+            String finalResult = applyEquivalentPermutation(paddedText, equivalentKey, steps);
 
             steps.add("");
-
-            steps.add("КРОК 8 — фінальний результат:");
-
+            steps.add("КРОК 8 — фінальний результат (ЕП = ПП):");
             steps.add(finalResult);
 
-            return CipherResult.success(
-                    finalResult,
-                    steps
-            );
+            return CipherResult.success(finalResult, steps);
 
         } catch (IllegalArgumentException e) {
-
-            return CipherResult.error(
-                    e.getMessage()
-            );
+            return CipherResult.error(e.getMessage());
         }
     }
 
     public CipherResult decrypt(CipherRequest request) {
 
         String encryptedText = request.getInputText()
-                .toUpperCase();
+                .toUpperCase()
+                .trim();
 
         String columnKey = request.getKey()
                 .toUpperCase()
@@ -255,215 +184,101 @@ public class EquivalentPermutationCipherService {
                 .toUpperCase()
                 .trim();
 
-        List<String> steps =
-                new ArrayList<>();
+        List<String> steps = new ArrayList<>();
 
         try {
 
             validateKey(columnKey);
             validateKey(rowKey);
 
-            int[] columnOrder =
-                    buildColumnOrder(columnKey);
+            int[] columnOrder = buildColumnOrder(columnKey);
+            int[] rowOrder    = buildColumnOrder(rowKey);
 
-            int[] rowOrder =
-                    buildColumnOrder(rowKey);
-
-            int columns = columnKey.length();
-            int rows = rowKey.length();
-
+            int columns   = columnKey.length();
+            int rows      = rowKey.length();
             int tableSize = rows * columns;
 
             // ==================================================
-            // KEYS
+            // КЛЮЧІ
             // ==================================================
 
             steps.add("Ключ стовпців: " + columnKey);
-
-            steps.add("Порядок стовпців: "
-                    + buildReadingOrder(columnOrder));
-
+            steps.add("Порядок стовпців: " + buildReadingOrder(columnOrder));
             steps.add("");
-
             steps.add("Ключ рядків: " + rowKey);
-
-            steps.add("Порядок рядків: "
-                    + buildReadingOrder(rowOrder));
-
+            steps.add("Порядок рядків: " + buildReadingOrder(rowOrder));
             steps.add("");
-
-            steps.add("Розмір таблиці: "
-                    + rows
-                    + " x "
-                    + columns);
+            steps.add("Розмір таблиці: " + rows + " × " + columns + " = " + tableSize + " символів");
 
             // ==================================================
-            // BUILD REFERENCE TEXT
+            // ПЕРЕВІРКА ДОВЖИНИ — шифротекст має бути рівно tableSize
             // ==================================================
 
-            steps.add("");
-
-            steps.add("КРОК 1 — будуємо еталонну подвійно переставлену таблицю");
-
-            String referenceText =
-                    padText(
-                            buildReferenceText(tableSize),
-                            tableSize
-                    );
-
-            steps.add("");
-
-            steps.add("Еталонний текст:");
-
-            steps.add(referenceText);
-
-            // ==================================================
-            // BUILD SOURCE TABLE
-            // ==================================================
-
-            char[][] sourceTable =
-                    buildTable(
-                            referenceText,
-                            rows,
-                            columns
-                    );
-
-            steps.add("");
-
-            steps.add("КРОК 2 — початкова таблиця:");
-
-            steps.addAll(buildTableSteps(sourceTable));
-
-            // ==================================================
-            // COLUMN TRANSPOSITION
-            // ==================================================
-
-            char[][] columnTable =
-                    transposeColumns(
-                            sourceTable,
-                            columnOrder
-                    );
-
-            steps.add("");
-
-            steps.add("КРОК 3 — перестановка стовпців:");
-
-            steps.addAll(buildTableSteps(columnTable));
-
-            // ==================================================
-            // ROW TRANSPOSITION
-            // ==================================================
-
-            char[][] finalTable =
-                    transposeRows(
-                            columnTable,
-                            rowOrder
-                    );
-
-            steps.add("");
-
-            steps.add("КРОК 4 — перестановка рядків:");
-
-            steps.addAll(buildTableSteps(finalTable));
-
-            // ==================================================
-            // READ PP RESULT
-            // ==================================================
-
-            StringBuilder ppResult =
-                    new StringBuilder();
-
-            for (int row = 0; row < rows; row++) {
-
-                for (int column = 0;
-                     column < columns;
-                     column++) {
-
-                    ppResult.append(
-                            finalTable[row][column]
-                    );
-                }
-            }
-
-            steps.add("");
-
-            steps.add("КРОК 5 — результат подвійної перестановки:");
-
-            steps.add(ppResult.toString());
-
-            // ==================================================
-            // BUILD EQUIVALENT KEY
-            // ==================================================
-
-            steps.add("");
-
-            steps.add("КРОК 6 — будуємо еквівалентний ключ");
-
-            List<Integer> equivalentKey =
-                    buildEquivalentPermutationKey(
-                            referenceText,
-                            ppResult.toString(),
-                            steps
-                    );
-
-            steps.add("");
-
-            steps.add("Еквівалентний ключ:");
-
-            steps.add(buildKeyString(equivalentKey));
-
-            // ==================================================
-            // DECRYPT
-            // ==================================================
-
-            steps.add("");
-
-            steps.add("КРОК 7 — відновлюємо початковий текст");
-
-            char[] restored =
-                    new char[encryptedText.length()];
-
-            for (int i = 0;
-                 i < equivalentKey.size();
-                 i++) {
-
-                int originalPosition =
-                        equivalentKey.get(i) - 1;
-
-                char symbol =
-                        encryptedText.charAt(i);
-
-                restored[originalPosition] =
-                        symbol;
-
-                steps.add(
-                        "Символ "
-                                + symbol
-                                + " повертаємо на позицію "
-                                + (originalPosition + 1)
+            if (encryptedText.length() != tableSize) {
+                return CipherResult.error(
+                        "Шифротекст має " + encryptedText.length() + " символів, " +
+                                "але ключі задають таблицю " + rows + " × " + columns + " = " + tableSize + " символів.\n" +
+                                "Переконайтеся, що ключі ті самі, що використовувались при шифруванні."
                 );
             }
 
-            String result =
-                    new String(restored)
-                            .replace("_", "");
+            // ==================================================
+            // КРОК 1 — будуємо еквівалентний ключ через еталонний текст
+            // Еталонний текст — унікальний, тому buildEquivalentPermutationKey
+            // однозначно визначає перестановку незалежно від вмісту
+            // ==================================================
 
             steps.add("");
+            steps.add("КРОК 1 — будуємо еквівалентний ключ ЕП за еталонним текстом:");
 
-            steps.add("КРОК 8 — результат дешифрування:");
+            String referenceText = buildReferenceText(tableSize);
+            steps.add("Еталонний текст: " + referenceText);
 
+            char[][] sourceRef = buildTable(referenceText, rows, columns);
+            char[][] colRef    = transposeColumns(sourceRef, columnOrder);
+            char[][] finalRef  = transposeRows(colRef, rowOrder);
+
+            StringBuilder ppRef = new StringBuilder();
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < columns; c++)
+                    ppRef.append(finalRef[r][c]);
+
+            steps.add("Еталонний текст після ПП: " + ppRef);
+
+            List<Integer> equivalentKey =
+                    buildEquivalentPermutationKey(referenceText, ppRef.toString(), steps);
+
+            steps.add("");
+            steps.add("Еквівалентний ключ ЕП: " + buildKeyString(equivalentKey));
+
+            // ==================================================
+            // КРОК 2 — зворотна перестановка: відновлюємо вихідний текст
+            // Якщо encrypt: result[key[i]-1] = input[i]
+            // То decrypt:   restored[i] = cipher[key[i]-1]
+            //   тобто символ cipher[i] ставимо на позицію key[i]-1
+            // ==================================================
+
+            steps.add("");
+            steps.add("КРОК 2 — застосовуємо зворотну перестановку:");
+
+            char[] restored = new char[tableSize];
+            for (int i = 0; i < equivalentKey.size(); i++) {
+                int origPos = equivalentKey.get(i) - 1;
+                char symbol = encryptedText.charAt(i);
+                restored[origPos] = symbol;
+                steps.add("Символ '" + symbol + "' (позиція " + (i + 1) + " шифру) → позиція " + (origPos + 1) + " оригіналу");
+            }
+
+            String result = new String(restored).replace("_", "");
+
+            steps.add("");
+            steps.add("КРОК 3 — видаляємо символи доповнення '_', результат:");
             steps.add(result);
 
-            return CipherResult.success(
-                    result,
-                    steps
-            );
+            return CipherResult.success(result, steps);
 
         } catch (IllegalArgumentException e) {
-
-            return CipherResult.error(
-                    e.getMessage()
-            );
+            return CipherResult.error(e.getMessage());
         }
     }
 
@@ -755,11 +570,9 @@ public class EquivalentPermutationCipherService {
     private String padText(String text,
                            int size) {
 
-        StringBuilder padded =
-                new StringBuilder(text);
+        StringBuilder padded = new StringBuilder(text);
 
         while (padded.length() < size) {
-
             padded.append("_");
         }
 
