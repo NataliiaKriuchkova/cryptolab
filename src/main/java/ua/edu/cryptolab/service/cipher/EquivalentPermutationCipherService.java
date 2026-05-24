@@ -172,9 +172,11 @@ public class EquivalentPermutationCipherService {
 
     public CipherResult decrypt(CipherRequest request) {
 
+        // ВАЖЛИВО: не робимо trim() — шифротекст може починатись/закінчуватись пробілом.
+        // Але браузер/textarea може відрізати крайні пробіли — перевіряємо довжину
+        // і якщо коротше за tableSize, доповнюємо пробілами до потрібної довжини.
         String encryptedText = request.getInputText()
-                .toUpperCase()
-                .trim();
+                .toUpperCase();
 
         String columnKey = request.getKey()
                 .toUpperCase()
@@ -214,6 +216,17 @@ public class EquivalentPermutationCipherService {
             // ПЕРЕВІРКА ДОВЖИНИ — шифротекст має бути рівно tableSize
             // ==================================================
 
+            // Браузер (textarea) відрізає крайні пробіли — якщо різниця невелика,
+            // доповнюємо пробілами спереду (шифротекст починався з пробілу).
+            int diff = tableSize - encryptedText.length();
+            if (diff > 0 && diff <= 5) {
+                StringBuilder padded = new StringBuilder();
+                for (int i = 0; i < diff; i++) padded.append(' ');
+                padded.append(encryptedText);
+                encryptedText = padded.toString();
+                steps.add("⚠ Відновлено " + diff + " пробіл(ів) на початку (браузер відрізав крайні пробіли).");
+            }
+
             if (encryptedText.length() != tableSize) {
                 return CipherResult.error(
                         "Шифротекст має " + encryptedText.length() + " символів, " +
@@ -232,7 +245,10 @@ public class EquivalentPermutationCipherService {
             steps.add("КРОК 1 — будуємо еквівалентний ключ ЕП за еталонним текстом:");
 
             String referenceText = buildReferenceText(tableSize);
-            steps.add("Еталонний текст: " + referenceText);
+            // Еталонний текст містить унікальні символи → відображаємо як позиції
+            StringBuilder refDisplay = new StringBuilder();
+            for (int i = 0; i < tableSize; i++) refDisplay.append(i+1).append(' ');
+            steps.add("Еталонний текст (позиції 1.." + tableSize + "): " + refDisplay.toString().trim());
 
             char[][] sourceRef = buildTable(referenceText, rows, columns);
             char[][] colRef    = transposeColumns(sourceRef, columnOrder);
@@ -243,7 +259,11 @@ public class EquivalentPermutationCipherService {
                 for (int c = 0; c < columns; c++)
                     ppRef.append(finalRef[r][c]);
 
-            steps.add("Еталонний текст після ПП: " + ppRef);
+            // Відображаємо ПП-результат як перестановку позицій
+            StringBuilder ppRefDisplay = new StringBuilder();
+            for (char ch : ppRef.toString().toCharArray())
+                ppRefDisplay.append((int)(ch - 0xE000) + 1).append(' ');
+            steps.add("Порядок позицій після ПП: " + ppRefDisplay.toString().trim());
 
             List<Integer> equivalentKey =
                     buildEquivalentPermutationKey(referenceText, ppRef.toString(), steps);
@@ -282,27 +302,18 @@ public class EquivalentPermutationCipherService {
         }
     }
 
+    /**
+     * Будує еталонний текст з УНІКАЛЬНИХ символів.
+     * Використовує символи Unicode з private-use area (U+E000+),
+     * щоб кожна позиція була однозначно ідентифікована.
+     * Це вирішує проблему повторюваних літер при size > 33.
+     */
     private String buildReferenceText(int size) {
-
-        String alphabet =
-                "АБВГДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ";
-
-        StringBuilder builder =
-                new StringBuilder();
-
-        int index = 0;
-
-        while (builder.length() < size) {
-
-            builder.append(
-                    alphabet.charAt(
-                            index % alphabet.length()
-                    )
-            );
-
-            index++;
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < size; i++) {
+            // Private Use Area: E000–F8FF, достатньо для будь-якого tableSize
+            builder.append((char)(0xE000 + i));
         }
-
         return builder.toString();
     }
 
@@ -327,11 +338,12 @@ public class EquivalentPermutationCipherService {
             char current =
                     transformed.charAt(i);
 
-            steps.add("");
-            steps.add((i + 1)
-                    + " символ шифру:");
+            // Якщо символ з private-use area (еталонний) — показуємо номер позиції
+            boolean isReference = (current >= 0xE000 && current <= 0xF8FF);
+            String displayChar = isReference ? ("[поз." + ((int)(current - 0xE000) + 1) + "]") : String.valueOf(current);
 
-            steps.add(String.valueOf(current));
+            steps.add("");
+            steps.add((i + 1) + " символ шифру: " + displayChar);
 
             for (int j = 0; j < original.length(); j++) {
 
@@ -339,16 +351,16 @@ public class EquivalentPermutationCipherService {
                         && original.charAt(j) == current) {
 
                     key.add(j + 1);
-
                     used[j] = true;
 
-                    steps.add(
-                            "У початковому тексті символ "
-                                    + current
-                                    + " знаходиться на позиції "
-                                    + (j + 1)
-                    );
-
+                    if (!isReference) {
+                        steps.add(
+                                "У початковому тексті символ "
+                                        + current
+                                        + " знаходиться на позиції "
+                                        + (j + 1)
+                        );
+                    }
                     break;
                 }
             }
