@@ -23,7 +23,7 @@ public class HomeController {
                 new LabInfo(1,  "Шифри перестановки",    "Блочна, вертикальна, подвійна",       "/lab1",  "bi-shuffle",            "bg-primary"),
                 new LabInfo(2,  "Шифри заміни",             "Цезар, Хілла, Варіантні",               "/lab2",  "bi-arrow-right-circle", "bg-info"),
                 new LabInfo(3,  "Шифри гамування",         "XOR, Інверсний генератор",            "/lab3",  "bi-wave-square",        "bg-danger"),
-                new LabInfo(4,  "Шифр Хілла",             "Матричне шифрування",                 "/lab4",  "bi-table",              "bg-warning"),
+                new LabInfo(4,  "Симетричне шифрування",  "РСЛЗЗ (LFSR), шифри гамування",       "/lab4",  "bi-cpu",              "bg-warning"),
                 new LabInfo(5,  "Шифри гамування",        "Потокові адитивні шифри",             "/lab5",  "bi-wave-square",        "bg-danger"),
                 new LabInfo(6,  "РСЛЗЗ (LFSR)",           "Регістр зсуву з зворотним зв'язком",  "/lab6",  "bi-cpu",                "bg-secondary"),
                 new LabInfo(7,  "RSA",                    "Асиметричне шифрування",              "/lab7",  "bi-key",                "bg-primary"),
