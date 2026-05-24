@@ -1,4 +1,4 @@
-// src/main/java/ua/edu/cryptolab/service/cipher/DoubleTranspositionCipherService.java
+// src/main/java/ua/edu/cryptolab/service/cipher/EquivalentPermutationCipherService.java
 package ua.edu.cryptolab.service.cipher;
 
 import org.springframework.stereotype.Service;
@@ -9,22 +9,18 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * ==========================================================
- * Double Transposition Cipher
- * ==========================================================
- * <p>
- * Algorithm:
- * 1. Text is written into table
- * 2. Columns are rearranged using first word-key
- * 3. Rows are rearranged using second word-key
- * 4. Encrypted text is read row by row
- */
 @Service
-public class DoubleTranspositionCipherService {
+public class EquivalentPermutationCipherService {
 
     /**
-     * Encrypt text using double transposition cipher
+     * ==========================================================
+     * Equivalent Permutation Cipher (ЕП)
+     * ==========================================================
+     *
+     * 1. Build double transposition
+     * 2. Get result after PП
+     * 3. Build equivalent permutation key
+     * 4. Apply simple permutation
      */
     public CipherResult encrypt(CipherRequest request) {
 
@@ -62,12 +58,14 @@ public class DoubleTranspositionCipherService {
             // ==================================================
 
             steps.add("Ключ стовпців: " + columnKey);
+
             steps.add("Порядок стовпців: "
                     + buildReadingOrder(columnOrder));
 
             steps.add("");
 
             steps.add("Ключ рядків: " + rowKey);
+
             steps.add("Порядок рядків: "
                     + buildReadingOrder(rowOrder));
 
@@ -85,11 +83,11 @@ public class DoubleTranspositionCipherService {
             String paddedText =
                     padText(inputText, tableSize);
 
-            if (!inputText.equals(paddedText)) {
+            steps.add("");
 
-                steps.add("КРОК 1 — доповнюємо текст:");
-                steps.add(paddedText);
-            }
+            steps.add("КРОК 1 — доповнюємо текст:");
+
+            steps.add(paddedText);
 
             // ==================================================
             // SOURCE TABLE
@@ -102,7 +100,10 @@ public class DoubleTranspositionCipherService {
                             columns
                     );
 
+            steps.add("");
+
             steps.add("КРОК 2 — початкова таблиця:");
+
             steps.addAll(buildTableSteps(sourceTable));
 
             // ==================================================
@@ -115,7 +116,10 @@ public class DoubleTranspositionCipherService {
                             columnOrder
                     );
 
+            steps.add("");
+
             steps.add("КРОК 3 — перестановка стовпців:");
+
             steps.addAll(buildTableSteps(columnTable));
 
             // ==================================================
@@ -128,16 +132,21 @@ public class DoubleTranspositionCipherService {
                             rowOrder
                     );
 
+            steps.add("");
+
             steps.add("КРОК 4 — перестановка рядків:");
+
             steps.addAll(buildTableSteps(finalTable));
 
             // ==================================================
-            // RESULT
+            // RESULT AFTER DOUBLE TRANSPOSITION
             // ==================================================
+
+            steps.add("");
 
             steps.add("КРОК 5 — читаємо таблицю:");
 
-            StringBuilder encryptedText =
+            StringBuilder ppResult =
                     new StringBuilder();
 
             for (int row = 0; row < rows; row++) {
@@ -152,7 +161,7 @@ public class DoubleTranspositionCipherService {
                     char symbol =
                             finalTable[row][column];
 
-                    encryptedText.append(symbol);
+                    ppResult.append(symbol);
 
                     line.append(symbol);
                 }
@@ -160,11 +169,68 @@ public class DoubleTranspositionCipherService {
                 steps.add(line.toString());
             }
 
-            steps.add("Результат:");
-            steps.add(encryptedText.toString());
+            steps.add("");
+
+            steps.add("Результат подвійної перестановки:");
+
+            steps.add(ppResult.toString());
+
+            // ==================================================
+            // BUILD EQUIVALENT KEY
+            // ==================================================
+
+            steps.add("");
+
+            steps.add("КРОК 6 — будуємо еквівалентний ключ простої перестановки");
+
+            steps.add("");
+
+            steps.add("Початковий текст:");
+
+            steps.add(buildIndexedText(paddedText));
+
+            steps.add("");
+
+            steps.add("Текст після подвійної перестановки:");
+
+            steps.add(buildIndexedText(ppResult.toString()));
+
+            List<Integer> equivalentKey =
+                    buildEquivalentPermutationKey(
+                            paddedText,
+                            ppResult.toString(),
+                            steps
+                    );
+
+            steps.add("");
+
+            steps.add("Отриманий еквівалентний ключ:");
+
+            steps.add(buildKeyString(equivalentKey));
+
+            // ==================================================
+            // APPLY SIMPLE PERMUTATION
+            // ==================================================
+
+            steps.add("");
+
+            steps.add("КРОК 7 — застосовуємо просту перестановку");
+
+            String finalResult =
+                    applyEquivalentPermutation(
+                            paddedText,
+                            equivalentKey,
+                            steps
+                    );
+
+            steps.add("");
+
+            steps.add("КРОК 8 — фінальний результат:");
+
+            steps.add(finalResult);
 
             return CipherResult.success(
-                    encryptedText.toString(),
+                    finalResult,
                     steps
             );
 
@@ -176,9 +242,6 @@ public class DoubleTranspositionCipherService {
         }
     }
 
-    /**
-     * Decrypt text using double transposition cipher
-     */
     public CipherResult decrypt(CipherRequest request) {
 
         String encryptedText = request.getInputText()
@@ -192,7 +255,8 @@ public class DoubleTranspositionCipherService {
                 .toUpperCase()
                 .trim();
 
-        List<String> steps = new ArrayList<>();
+        List<String> steps =
+                new ArrayList<>();
 
         try {
 
@@ -205,121 +269,193 @@ public class DoubleTranspositionCipherService {
             int[] rowOrder =
                     buildColumnOrder(rowKey);
 
-            int[] inverseColumns =
-                    buildInversePermutation(columnOrder);
-
-            int[] inverseRows =
-                    buildInversePermutation(rowOrder);
-
             int columns = columnKey.length();
             int rows = rowKey.length();
 
-            if (encryptedText.length() != rows * columns) {
-
-                throw new IllegalArgumentException(
-                        "Довжина тексту не відповідає розміру таблиці"
-                );
-            }
+            int tableSize = rows * columns;
 
             // ==================================================
             // KEYS
             // ==================================================
 
             steps.add("Ключ стовпців: " + columnKey);
+
             steps.add("Порядок стовпців: "
                     + buildReadingOrder(columnOrder));
 
             steps.add("");
 
             steps.add("Ключ рядків: " + rowKey);
+
             steps.add("Порядок рядків: "
                     + buildReadingOrder(rowOrder));
 
             steps.add("");
 
+            steps.add("Розмір таблиці: "
+                    + rows
+                    + " x "
+                    + columns);
+
             // ==================================================
-            // ENCRYPTED TABLE
+            // BUILD REFERENCE TEXT
             // ==================================================
 
-            char[][] encryptedTable =
+            steps.add("");
+
+            steps.add("КРОК 1 — будуємо еталонну подвійно переставлену таблицю");
+
+            String referenceText =
+                    padText(
+                            buildReferenceText(tableSize),
+                            tableSize
+                    );
+
+            steps.add("");
+
+            steps.add("Еталонний текст:");
+
+            steps.add(referenceText);
+
+            // ==================================================
+            // BUILD SOURCE TABLE
+            // ==================================================
+
+            char[][] sourceTable =
                     buildTable(
-                            encryptedText,
+                            referenceText,
                             rows,
                             columns
                     );
 
-            steps.add("КРОК 1 — зашифрована таблиця:");
-            steps.addAll(buildTableSteps(encryptedTable));
+            steps.add("");
+
+            steps.add("КРОК 2 — початкова таблиця:");
+
+            steps.addAll(buildTableSteps(sourceTable));
 
             // ==================================================
-            // RESTORE ROWS
+            // COLUMN TRANSPOSITION
             // ==================================================
 
-            steps.add("КРОК 2 — відновлюємо рядки:");
-            steps.add("Використовуємо зворотний порядок рядків");
-
-            char[][] restoredRows =
-                    transposeRows(
-                            encryptedTable,
-                            inverseRows
-                    );
-
-            steps.addAll(buildTableSteps(restoredRows));
-
-            // ==================================================
-            // RESTORE COLUMNS
-            // ==================================================
-
-            steps.add("КРОК 3 — відновлюємо стовпці:");
-            steps.add("Використовуємо зворотний порядок стовпців");
-
-            char[][] restoredTable =
+            char[][] columnTable =
                     transposeColumns(
-                            restoredRows,
-                            inverseColumns
+                            sourceTable,
+                            columnOrder
                     );
 
-            steps.addAll(buildTableSteps(restoredTable));
+            steps.add("");
+
+            steps.add("КРОК 3 — перестановка стовпців:");
+
+            steps.addAll(buildTableSteps(columnTable));
 
             // ==================================================
-            // RESULT
+            // ROW TRANSPOSITION
             // ==================================================
 
-            steps.add("КРОК 4 — читаємо таблицю:");
-            steps.add("Читаємо рядок за рядком зліва направо");
+            char[][] finalTable =
+                    transposeRows(
+                            columnTable,
+                            rowOrder
+                    );
 
-            StringBuilder decryptedText =
+            steps.add("");
+
+            steps.add("КРОК 4 — перестановка рядків:");
+
+            steps.addAll(buildTableSteps(finalTable));
+
+            // ==================================================
+            // READ PP RESULT
+            // ==================================================
+
+            StringBuilder ppResult =
                     new StringBuilder();
 
             for (int row = 0; row < rows; row++) {
-
-                StringBuilder line =
-                        new StringBuilder();
 
                 for (int column = 0;
                      column < columns;
                      column++) {
 
-                    char symbol =
-                            restoredTable[row][column];
-
-                    decryptedText.append(symbol);
-
-                    line.append(symbol);
+                    ppResult.append(
+                            finalTable[row][column]
+                    );
                 }
-
-                steps.add(line.toString());
             }
 
-            String cleanResult =
-                    decryptedText.toString()
+            steps.add("");
+
+            steps.add("КРОК 5 — результат подвійної перестановки:");
+
+            steps.add(ppResult.toString());
+
+            // ==================================================
+            // BUILD EQUIVALENT KEY
+            // ==================================================
+
+            steps.add("");
+
+            steps.add("КРОК 6 — будуємо еквівалентний ключ");
+
+            List<Integer> equivalentKey =
+                    buildEquivalentPermutationKey(
+                            referenceText,
+                            ppResult.toString(),
+                            steps
+                    );
+
+            steps.add("");
+
+            steps.add("Еквівалентний ключ:");
+
+            steps.add(buildKeyString(equivalentKey));
+
+            // ==================================================
+            // DECRYPT
+            // ==================================================
+
+            steps.add("");
+
+            steps.add("КРОК 7 — відновлюємо початковий текст");
+
+            char[] restored =
+                    new char[encryptedText.length()];
+
+            for (int i = 0;
+                 i < equivalentKey.size();
+                 i++) {
+
+                int originalPosition =
+                        equivalentKey.get(i) - 1;
+
+                char symbol =
+                        encryptedText.charAt(i);
+
+                restored[originalPosition] =
+                        symbol;
+
+                steps.add(
+                        "Символ "
+                                + symbol
+                                + " повертаємо на позицію "
+                                + (originalPosition + 1)
+                );
+            }
+
+            String result =
+                    new String(restored)
                             .replace("_", "");
 
-            steps.add("Результат:");
-            steps.add(cleanResult);
+            steps.add("");
+
+            steps.add("КРОК 8 — результат дешифрування:");
+
+            steps.add(result);
 
             return CipherResult.success(
-                    cleanResult,
+                    result,
                     steps
             );
 
@@ -331,9 +467,146 @@ public class DoubleTranspositionCipherService {
         }
     }
 
+    private String buildReferenceText(int size) {
+
+        String alphabet =
+                "АБВГДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ";
+
+        StringBuilder builder =
+                new StringBuilder();
+
+        int index = 0;
+
+        while (builder.length() < size) {
+
+            builder.append(
+                    alphabet.charAt(
+                            index % alphabet.length()
+                    )
+            );
+
+            index++;
+        }
+
+        return builder.toString();
+    }
+
     /**
-     * Build table row by row
+     * ==========================================================
+     * BUILD EQUIVALENT KEY
+     * ==========================================================
      */
+    private List<Integer> buildEquivalentPermutationKey(
+            String original,
+            String transformed,
+            List<String> steps) {
+
+        List<Integer> key =
+                new ArrayList<>();
+
+        boolean[] used =
+                new boolean[original.length()];
+
+        for (int i = 0; i < transformed.length(); i++) {
+
+            char current =
+                    transformed.charAt(i);
+
+            steps.add("");
+            steps.add((i + 1)
+                    + " символ шифру:");
+
+            steps.add(String.valueOf(current));
+
+            for (int j = 0; j < original.length(); j++) {
+
+                if (!used[j]
+                        && original.charAt(j) == current) {
+
+                    key.add(j + 1);
+
+                    used[j] = true;
+
+                    steps.add(
+                            "У початковому тексті символ "
+                                    + current
+                                    + " знаходиться на позиції "
+                                    + (j + 1)
+                    );
+
+                    break;
+                }
+            }
+        }
+
+        return key;
+    }
+
+    /**
+     * ==========================================================
+     * APPLY SIMPLE PERMUTATION
+     * ==========================================================
+     */
+    private String applyEquivalentPermutation(
+            String text,
+            List<Integer> key,
+            List<String> steps) {
+
+        StringBuilder result =
+                new StringBuilder();
+
+        for (Integer position : key) {
+
+            char symbol =
+                    text.charAt(position - 1);
+
+            result.append(symbol);
+
+            steps.add(
+                    "Позиція "
+                            + position
+                            + " -> "
+                            + symbol
+            );
+        }
+
+        return result.toString();
+    }
+
+    private String buildIndexedText(String text) {
+
+        StringBuilder builder =
+                new StringBuilder();
+
+        for (int i = 0; i < text.length(); i++) {
+
+            builder.append(i + 1)
+                    .append(":")
+                    .append(text.charAt(i))
+                    .append("  ");
+        }
+
+        return builder.toString();
+    }
+
+    private String buildKeyString(List<Integer> key) {
+
+        StringBuilder builder =
+                new StringBuilder();
+
+        for (Integer value : key) {
+
+            builder.append(value)
+                    .append(" ");
+        }
+
+        return builder.toString().trim();
+    }
+
+    // ==========================================================
+    // ДАЛІ ЗАЛИШАЄШ УСІ СВОЇ МЕТОДИ БЕЗ ЗМІН
+    // ==========================================================
+
     private char[][] buildTable(String text,
                                 int rows,
                                 int columns) {
@@ -357,9 +630,6 @@ public class DoubleTranspositionCipherService {
         return table;
     }
 
-    /**
-     * Rearrange columns
-     */
     private char[][] transposeColumns(char[][] source,
                                       int[] order) {
 
@@ -383,9 +653,6 @@ public class DoubleTranspositionCipherService {
         return result;
     }
 
-    /**
-     * Rearrange rows
-     */
     private char[][] transposeRows(char[][] source,
                                    int[] order) {
 
@@ -403,25 +670,6 @@ public class DoubleTranspositionCipherService {
         return result;
     }
 
-    /**
-     * Build inverse permutation
-     */
-    private int[] buildInversePermutation(int[] permutation) {
-
-        int[] inverse =
-                new int[permutation.length];
-
-        for (int i = 0; i < permutation.length; i++) {
-
-            inverse[permutation[i]] = i;
-        }
-
-        return inverse;
-    }
-
-    /**
-     * Build order from word key
-     */
     private int[] buildColumnOrder(String key) {
 
         List<KeyCharacter> characters =
@@ -453,9 +701,6 @@ public class DoubleTranspositionCipherService {
         return order;
     }
 
-    /**
-     * Build readable order
-     */
     private String buildReadingOrder(int[] order) {
 
         StringBuilder builder =
@@ -475,9 +720,6 @@ public class DoubleTranspositionCipherService {
         return builder.toString().trim();
     }
 
-    /**
-     * Find column index by order number
-     */
     private int findColumnByOrder(int[] order,
                                   int targetOrder) {
 
@@ -493,9 +735,6 @@ public class DoubleTranspositionCipherService {
         );
     }
 
-    /**
-     * Validate key
-     */
     private void validateKey(String key) {
 
         if (key.isBlank()) {
@@ -513,9 +752,6 @@ public class DoubleTranspositionCipherService {
         }
     }
 
-    /**
-     * Add padding symbols
-     */
     private String padText(String text,
                            int size) {
 
@@ -530,9 +766,6 @@ public class DoubleTranspositionCipherService {
         return padded.toString();
     }
 
-    /**
-     * Convert table into readable steps
-     */
     private List<String> buildTableSteps(char[][] table) {
 
         List<String> rows =
@@ -555,9 +788,6 @@ public class DoubleTranspositionCipherService {
         return rows;
     }
 
-    /**
-     * Helper class for sorting key characters
-     */
     private record KeyCharacter(char symbol,
                                 int index) {
     }

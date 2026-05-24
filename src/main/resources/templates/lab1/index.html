@@ -50,12 +50,12 @@
                             </button>
                         </li>
 
-                        <!-- DOUBLE -->
+                        <!-- EQUIVALENT -->
                         <li class="nav-item">
                             <button class="nav-link"
                                     type="button"
-                                    onclick="setMode('double', this)">
-                                Подвійна
+                                    onclick="setMode('equivalent', this)">
+                                Еквівалентна (ЕП)
                             </button>
                         </li>
 
@@ -338,22 +338,22 @@ function setMode(mode, btn) {
     }
 
     // =================================================
-    // DOUBLE TRANSPOSITION
+    // EQUIVALENT PERMUTATION (ЕП)
     // =================================================
 
-    else if (mode === 'double') {
+    else if (mode === 'equivalent') {
 
         keyHint.innerText =
-            'Ключ для перестановки стовпців. Приклад: ДЯДИНА';
+            'Ключ для перестановки стовпців при побудові подвійної перестановки. Приклад: ДЯДИНА';
 
         key2Hint.innerText =
-            'Ключ для перестановки рядків. Приклад: АБРАМ';
+            'Ключ для перестановки рядків при побудові подвійної перестановки. Приклад: АБРАМ';
 
         keyInput.placeholder =
-            'Наприклад: ДЯДИНА';
+            'Ключ стовпців';
 
         key2Input.placeholder =
-            'Наприклад: АБРАМ';
+            'Ключ рядків';
 
         key2Block.style.display = 'block';
     }

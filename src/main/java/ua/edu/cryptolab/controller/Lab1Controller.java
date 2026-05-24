@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import ua.edu.cryptolab.model.CipherRequest;
 import ua.edu.cryptolab.model.CipherResult;
 import ua.edu.cryptolab.service.cipher.BlockTranspositionCipherService;
-import ua.edu.cryptolab.service.cipher.DoubleTranspositionCipherService;
+import ua.edu.cryptolab.service.cipher.EquivalentPermutationCipherService;
 import ua.edu.cryptolab.service.cipher.VerticalTranspositionCipherService;
 
 @Controller
@@ -22,8 +22,13 @@ public class Lab1Controller extends BaseLabController {
     private final VerticalTranspositionCipherService
             verticalTranspositionCipherService;
 
-    private final DoubleTranspositionCipherService
-            doubleTranspositionCipherService;
+    /**
+     * ==================================================
+     * Equivalent Permutation Cipher Service (ЕП)
+     * ==================================================
+     */
+    private final EquivalentPermutationCipherService
+            equivalentPermutationCipherService;
 
     @GetMapping
     public String showPage(Model model) {
@@ -98,17 +103,17 @@ public class Lab1Controller extends BaseLabController {
                     .decrypt(request);
 
             // ==================================================
-            // DOUBLE TRANSPOSITION
+            // EQUIVALENT PERMUTATION (ЕП)
             // ==================================================
 
-        } else if ("double".equals(mode)) {
+        } else if ("equivalent".equals(mode)) {
 
             result = "encrypt".equals(operation)
 
-                    ? doubleTranspositionCipherService
+                    ? equivalentPermutationCipherService
                     .encrypt(request)
 
-                    : doubleTranspositionCipherService
+                    : equivalentPermutationCipherService
                     .decrypt(request);
 
             // ==================================================
