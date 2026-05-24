@@ -47,13 +47,14 @@
 
             <div class="row g-4">
 
-                <!-- Input -->
+                <!-- Ліва панель: текст (gamma) або теорія (ICG) -->
                 <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm h-100">
+
+                    <!-- GAMMA: поле вводу тексту -->
+                    <div class="card border-0 shadow-sm h-100" id="textPanel">
                         <div class="card-header bg-transparent">
                             <span class="fw-semibold">
-                                <i class="bi bi-pencil-square me-2 text-danger"></i>
-                                <span id="inputLabel">Вхідний текст</span>
+                                <i class="bi bi-pencil-square me-2 text-danger"></i>Вхідний текст
                             </span>
                         </div>
                         <div class="card-body d-flex flex-column">
@@ -64,6 +65,51 @@
                             <small class="text-muted mt-2" id="charCount">0 символів</small>
                         </div>
                     </div>
+
+                    <!-- ICG: теоретична довідка -->
+                    <div class="card border-0 shadow-sm h-100" id="theoryPanel" style="display:none">
+                        <div class="card-header bg-transparent">
+                            <span class="fw-semibold">
+                                <i class="bi bi-book me-2 text-danger"></i>Теоретична довідка
+                            </span>
+                        </div>
+                        <div class="card-body" style="font-size:13.5px; line-height:1.7;">
+
+                            <p class="fw-semibold mb-1">Інверсний конгруентний генератор (ІКГ)</p>
+                            <p class="text-muted mb-3">
+                                Генератор псевдовипадкових чисел, у якому новий член послідовності
+                                розраховується як обернене число до попереднього за модулем.
+                            </p>
+
+                            <div class="p-3 mb-3 rounded" style="background:var(--bs-light,#f8f9fa); font-family:monospace; font-size:14px;">
+                                X<sub>i+1</sub> = (a · X<sub>i</sub><sup>−1</sup> + b) mod m
+                            </div>
+
+                            <p class="fw-semibold mb-1">Параметри:</p>
+                            <ul class="text-muted mb-3" style="padding-left:1.2rem;">
+                                <li><b>a</b> — множник (0 ≤ a &lt; m)</li>
+                                <li><b>b</b> — приріст (0 ≤ b &lt; m)</li>
+                                <li><b>m</b> — модуль (просте число &gt; 33)</li>
+                                <li><b>X₀</b> — початковий стан (взаємно просте з m)</li>
+                            </ul>
+
+                            <p class="fw-semibold mb-1">Як отримати гаму:</p>
+                            <p class="text-muted mb-3">
+                                Кожне X<sub>i</sub> взяти по модулю 33 і відобразити
+                                на літеру українського алфавіту (А=0, ..., Я=32).
+                            </p>
+
+                            <p class="fw-semibold mb-1">Особливості:</p>
+                            <ul class="text-muted mb-0" style="padding-left:1.2rem;">
+                                <li>X<sub>i</sub><sup>−1</sup> — обернений елемент по модулю m</li>
+                                <li>Якщо X<sub>i</sub> = 0, умовно X<sub>i</sub><sup>−1</sup> = 0</li>
+                                <li>X₀ має бути взаємно простим з m</li>
+                                <li>Для простого m всі ненульові X₀ мають обернений</li>
+                            </ul>
+
+                        </div>
+                    </div>
+
                 </div>
 
                 <!-- Params -->
@@ -234,36 +280,34 @@
         const keySizeInput   = document.getElementById('keySizeInput');
         const key2Block      = document.getElementById('key2Block');
         const operationBlock = document.getElementById('operationBlock');
-        const inputLabel     = document.getElementById('inputLabel');
-        const submitLabel    = document.getElementById('submitLabel');
-        const swapBtn        = document.getElementById('swapBtn');
+
+        const textPanel   = document.getElementById('textPanel');
+        const theoryPanel = document.getElementById('theoryPanel');
 
         if (mode === 'gamma') {
+            textPanel.style.display   = 'block';
+            theoryPanel.style.display = 'none';
             key1Label.innerText      = 'Гама (ключ-послідовність)';
             keyInput.placeholder     = 'ЖУРИХИН';
             keySizeInput.value       = 11;
             keySizeInput.title       = 'Довжина гами';
+            keySizeInput.style.display = '';  // показуємо знову
             keyHint.innerText        = '🎲 Генерується випадкова послідовність із N українських літер. ' +
                                        'Гама має бути не коротша за текст. C_i = P_i ⊕ K_i.';
             key2Block.style.display      = 'none';
             operationBlock.style.display = 'block';
-            inputLabel.innerText         = 'Вхідний текст';
-            submitLabel.innerText        = 'Виконати';
-            swapBtn.style.display        = 'block';
         }
         else if (mode === 'icg') {
+            textPanel.style.display   = 'none';
+            theoryPanel.style.display = 'block';
             key1Label.innerText      = 'Параметри генератора (a  b  m  X₀)';
             keyInput.placeholder     = '17 3 97 53';
-            keySizeInput.value       = 11;
-            keySizeInput.title       = 'Кількість елементів для генерації';
+            keySizeInput.style.display = 'none';  // не потрібне для ІКГ
             keyHint.innerText        = '🎲 Генеруються випадкові параметри. ' +
                                        'X_{i+1} = (a · X_i⁻¹ + b) mod m. ' +
-                                       'Результат — гама з N літер.';
+                                       'Довжину гами задайте нижче.';
             key2Block.style.display      = 'block';
             operationBlock.style.display = 'none';
-            inputLabel.innerText         = 'Текст (не використовується в ІКГ)';
-            submitLabel.innerText        = 'Згенерувати гаму';
-            swapBtn.style.display        = 'none';
         }
     }
 
