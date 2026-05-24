@@ -8,19 +8,17 @@ import ua.edu.cryptolab.model.CipherResult;
 import java.util.*;
 
 /**
- * Варіантні шифри (Variant Cipher) — Лаб. №2, Варіант 6.
+ * Варіантні шифри — Лаб. №2, Варіант 6.
  *
- * З методички (Нерегулярні шифри — Варіантні):
- *   - Таблиця 6×6 будується за правилами Трисемус (гасло + решта алфавіту)
- *   - Рядки та стовпці мають по 2 буквені ідентифікатори
- *   - Ідентифікатори рядків та стовпців не повторюються
- *   - Шифрозаміна = пара ідентифікаторів (рядок + стовпець) у будь-якій комбінації (8 варіантів)
- *   - При шифруванні обирається випадкова одна з 8 можливих шифрозамін
- *
- * Ключ: ключове слово (гасло) для побудови таблиці Трисемус.
- *
- * Алфавіт: АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ (33 символи)
- * Таблиця: 6×6 = 36 клітинок (33 літери + 3 порожні в останньому рядку)
+ * Правила (з методички):
+ *  - Таблиця 6×6 будується за правилами Трисемус
+ *  - Кожен рядок і стовпець мають по 2 буквені ідентифікатори
+ *  - КЛЮЧОВА УМОВА: літери рядкових і стовпцевих ідентифікаторів
+ *    не повторюються між собою (12 унікальних для рядків + 12 для стовпців,
+ *    всі 24 різні)
+ *  - Шифрозаміна = одна літера з id рядка + одна літера з id стовпця
+ *    у будь-якому порядку (8 комбінацій)
+ *  - При шифруванні обирається випадкова з 8 шифрозамін
  */
 @Service("variantCipherService")
 public class VariantCipherService implements CipherService {
@@ -30,12 +28,10 @@ public class VariantCipherService implements CipherService {
 
     private final Random random = new Random();
 
-    @Override
-    public String getName() { return "Варіантні шифри"; }
+    @Override public String getName() { return "Варіантні шифри"; }
 
-    @Override
-    public String getDescription() {
-        return "Таблиця 6×6 (Трисемус). Кожен символ замінюється парою ідентифікаторів рядка і стовпця.";
+    @Override public String getDescription() {
+        return "Таблиця 6×6 (Трисемус). Шифрозаміна — пара літер-ідентифікаторів рядка і стовпця.";
     }
 
     @Override
@@ -56,16 +52,24 @@ public class VariantCipherService implements CipherService {
         String validErr = validate(request);
         if (validErr != null) return CipherResult.error(validErr);
 
-        String input = prepareText(request.getInputText());
+        String input   = prepareText(request.getInputText());
         String keyword = prepareText(request.getKey());
-
         List<String> steps = new ArrayList<>();
 
-        // Build table and identifiers
-        char[][] table = buildTrisemusTable(keyword);
-        String[] rowIds = parseIdentifiers(request.getKey2(), "row", table);
-        String[] colIds = parseIdentifiers(request.getKey3(), "col", table);
+        char[][] table  = buildTrisemusTable(keyword);
+        // Парсимо ідентифікатори — якщо не передані, генеруємо разом (гарантовано без перетину)
+        String[] rowIds = parseIds(request.getKey2(), TABLE_SIZE);
+        String[] colIds = parseIds(request.getKey3(), TABLE_SIZE);
 
+        // Перевіряємо що немає перетину між rowIds і colIds
+        if (hasOverlap(rowIds, colIds)) {
+            return CipherResult.error(
+                    "Ідентифікатори рядків і стовпців містять однакові літери.\n" +
+                            "Натисніть 🎲 для генерації коректних ідентифікаторів."
+            );
+        }
+
+        steps.add("КРОК 1 — будуємо таблицю Трисемус:");
         steps.add("Ключове слово: " + keyword);
         steps.add("");
         steps.add("Таблиця Трисемус 6×6:");
@@ -74,13 +78,11 @@ public class VariantCipherService implements CipherService {
         steps.add("Ідентифікатори рядків:   " + String.join(" | ", rowIds));
         steps.add("Ідентифікатори стовпців: " + String.join(" | ", colIds));
         steps.add("─".repeat(50));
-        steps.add("Шифрування (для кожного символу обирається випадкова з 8 шифрозамін):");
-        steps.add("");
+        steps.add("КРОК 2 — шифруємо кожен символ (випадкова з 8 шифрозамін):");
 
-        // Build lookup: char → (row, col)
         Map<Character, int[]> pos = buildPositionMap(table);
-
-        StringBuilder result = new StringBuilder();
+        StringBuilder cipherLetters = new StringBuilder(); // тільки літери без пробілів
+        String rawInput = request.getInputText(); // зберігаємо оригінал для пробілів
 
         for (char ch : input.toCharArray()) {
             int[] rc = pos.get(ch);
@@ -89,35 +91,35 @@ public class VariantCipherService implements CipherService {
                 continue;
             }
             int r = rc[0], c = rc[1];
+            String rid = rowIds[r]; // 2 chars: rid.charAt(0), rid.charAt(1)
+            String cid = colIds[c]; // 2 chars: cid.charAt(0), cid.charAt(1)
 
-            // 8 possible substitutions: all combinations of
-            // (rowId1 or rowId2) + (colId1 or colId2) in any order (row+col or col+row)
-            List<String> variants = new ArrayList<>();
-            String[] ri = rowIds[r].split("");   // 2 chars
-            String[] ci = colIds[c].split("");   // 2 chars
-            for (String rid : ri)
-                for (String cid : ci) {
-                    variants.add(rid + cid);
-                    variants.add(cid + rid);
+            // 8 комбінацій: (r0|r1) × (c0|c1) × (порядок row+col або col+row)
+            Set<String> variantSet = new LinkedHashSet<>();
+            for (char rc1 : rid.toCharArray())
+                for (char cc1 : cid.toCharArray()) {
+                    variantSet.add("" + rc1 + cc1);
+                    variantSet.add("" + cc1 + rc1);
                 }
-            // Remove duplicates
-            List<String> unique = new ArrayList<>(new LinkedHashSet<>(variants));
+            List<String> variants = new ArrayList<>(variantSet);
 
-            // Pick random substitution
-            String chosen = unique.get(random.nextInt(unique.size()));
-            result.append(chosen);
+            String chosen = variants.get(random.nextInt(variants.size()));
+            cipherLetters.append(chosen);
 
-            steps.add(ch + " → рядок " + (r+1) + " (id=" + rowIds[r] + "), стовпець " + (c+1)
-                    + " (id=" + colIds[c] + ")");
-            steps.add("  можливі заміни: " + String.join(", ", unique));
+            steps.add(ch + " → рядок " + (r+1) + " (id=" + rid + "), стовпець " + (c+1) + " (id=" + cid + ")");
+            steps.add("  можливі заміни: " + String.join(", ", variants));
             steps.add("  обрано: " + chosen);
             steps.add("");
         }
 
-        steps.add("─".repeat(50));
-        steps.add("Шифрограма: " + result);
+        // Відновлюємо пробіли з оригіналу
+        String resultWithSpaces = restoreSpacesVariant(rawInput, cipherLetters.toString());
 
-        return CipherResult.success(result.toString(), steps);
+        steps.add("─".repeat(50));
+        steps.add("КРОК 3 — результат:");
+        steps.add("Шифрограма: " + resultWithSpaces);
+
+        return CipherResult.success(resultWithSpaces, steps);
     }
 
     // ==================================================
@@ -129,91 +131,94 @@ public class VariantCipherService implements CipherService {
         String validErr = validate(request);
         if (validErr != null) return CipherResult.error(validErr);
 
-        String input = request.getInputText().toUpperCase().trim().replaceAll("\\s", "");
+        String input   = request.getInputText().toUpperCase().replaceAll("\\s", "");
         String keyword = prepareText(request.getKey());
-
         List<String> steps = new ArrayList<>();
 
-        char[][] table = buildTrisemusTable(keyword);
-        String[] rowIds = parseIdentifiers(request.getKey2(), "row", table);
-        String[] colIds = parseIdentifiers(request.getKey3(), "col", table);
+        char[][] table  = buildTrisemusTable(keyword);
+        String[] rowIds = parseIds(request.getKey2(), TABLE_SIZE);
+        String[] colIds = parseIds(request.getKey3(), TABLE_SIZE);
 
+        if (hasOverlap(rowIds, colIds)) {
+            return CipherResult.error(
+                    "Ідентифікатори рядків і стовпців містять однакові літери.\n" +
+                            "Переконайтесь що ключ той самий що при шифруванні."
+            );
+        }
+
+        if (input.length() % 2 != 0)
+            return CipherResult.error("Шифротекст має непарну кількість символів (" + input.length() + ").");
+
+        steps.add("КРОК 1 — відновлюємо таблицю:");
         steps.add("Ключове слово: " + keyword);
         steps.add("Ідентифікатори рядків:   " + String.join(" | ", rowIds));
         steps.add("Ідентифікатори стовпців: " + String.join(" | ", colIds));
         steps.add("─".repeat(50));
+        steps.add("КРОК 2 — дешифруємо кожну пару символів:");
 
-        // Build reverse lookup: (rowChar, colChar) → table char
-        // Each pair of chars from cipher → find row and col → get original letter
-        Map<Character, Integer> rowMap = new HashMap<>();
-        Map<Character, Integer> colMap = new HashMap<>();
+        // Будуємо lookup: літера → індекси рядків де вона є (лише rowIds)
+        // і літера → індекси стовпців де вона є (лише colIds)
+        // Завдяки гарантії відсутності перетину кожна літера належить або
+        // до rowIds, або до colIds — але не до обох
+        Map<Character, Integer> rowCharMap = new HashMap<>();
+        Map<Character, Integer> colCharMap = new HashMap<>();
         for (int i = 0; i < TABLE_SIZE; i++) {
-            rowMap.put(rowIds[i].charAt(0), i);
-            rowMap.put(rowIds[i].charAt(1), i);
-            colMap.put(colIds[i].charAt(0), i);
-            colMap.put(colIds[i].charAt(1), i);
+            for (char ch : rowIds[i].toCharArray()) rowCharMap.put(ch, i);
+            for (char ch : colIds[i].toCharArray()) colCharMap.put(ch, i);
         }
 
         StringBuilder result = new StringBuilder();
-
-        if (input.length() % 2 != 0) {
-            return CipherResult.error(
-                    "Шифротекст має непарну кількість символів (" + input.length() + ").\n" +
-                            "Кожен символ оригіналу замінено парою літер."
-            );
-        }
 
         for (int i = 0; i < input.length(); i += 2) {
             char a = input.charAt(i);
             char b = input.charAt(i + 1);
 
-            // Try (a=rowId, b=colId) or (a=colId, b=rowId)
             Integer row = null, col = null;
 
-            if (rowMap.containsKey(a) && colMap.containsKey(b)) {
-                row = rowMap.get(a);
-                col = colMap.get(b);
-            } else if (colMap.containsKey(a) && rowMap.containsKey(b)) {
-                col = colMap.get(a);
-                row = rowMap.get(b);
+            boolean aIsRow = rowCharMap.containsKey(a);
+            boolean aIsCol = colCharMap.containsKey(a);
+            boolean bIsRow = rowCharMap.containsKey(b);
+            boolean bIsCol = colCharMap.containsKey(b);
+
+            // Варіант: a=рядок, b=стовпець
+            if (aIsRow && bIsCol) {
+                row = rowCharMap.get(a);
+                col = colCharMap.get(b);
+            }
+            // Варіант: a=стовпець, b=рядок
+            else if (aIsCol && bIsRow) {
+                row = rowCharMap.get(b);
+                col = colCharMap.get(a);
             }
 
-            if (row == null || col == null) {
-                steps.add("" + a + b + " → не розпізнано як шифрозаміну");
+            if (row == null || col == null || table[row][col] == ' ') {
+                steps.add("" + a + b + " → не розпізнано або порожня клітинка, пропускається");
                 continue;
             }
 
             char original = table[row][col];
-            if (original == ' ') {
-                steps.add("" + a + b + " → порожня клітинка таблиці, пропускається");
-                continue;
-            }
-
             result.append(original);
             steps.add("" + a + b + " → рядок " + (row+1) + ", стовпець " + (col+1) + " → " + original);
         }
 
-        steps.add("─".repeat(50));
-        steps.add("Розшифрований текст: " + result);
+        // Відновлюємо пробіли зі шифротексту
+        String finalResult = restoreSpacesDecrypt(request.getInputText(), result.toString());
 
-        return CipherResult.success(result.toString(), steps);
+        steps.add("─".repeat(50));
+        steps.add("КРОК 3 — результат:");
+        steps.add("Розшифрований текст: " + finalResult);
+
+        return CipherResult.success(finalResult, steps);
     }
 
     // ==================================================
-    // TRISEMUS TABLE
+    // PUBLIC: TABLE + IDENTIFIERS
     // ==================================================
 
-    /**
-     * Будує таблицю Трисемус 6×6:
-     * спочатку літери ключового слова (без повторів),
-     * потім решта алфавіту в алфавітному порядку.
-     */
     public char[][] buildTrisemusTable(String keyword) {
         LinkedHashSet<Character> used = new LinkedHashSet<>();
-        for (char c : keyword.toCharArray())
-            if (UA.indexOf(c) >= 0) used.add(c);
-        for (char c : UA.toCharArray())
-            used.add(c);
+        for (char c : keyword.toCharArray()) if (UA.indexOf(c) >= 0) used.add(c);
+        for (char c : UA.toCharArray()) used.add(c);
 
         char[][] table = new char[TABLE_SIZE][TABLE_SIZE];
         Iterator<Character> it = used.iterator();
@@ -224,25 +229,38 @@ public class VariantCipherService implements CipherService {
     }
 
     /**
-     * Генерує випадкові ідентифікатори рядків або стовпців.
-     * 6 пар з 2 унікальних літер кожна, всі 12 літер різні.
+     * Генерує ідентифікатори рядків і стовпців разом,
+     * гарантуючи що жодна літера не повторюється між ними.
+     * 6 рядків × 2 літери + 6 стовпців × 2 літери = 24 унікальні літери.
      */
-    public String[] generateIdentifiers() {
+    public String[] generateRowIds() { return lastGenerated[0]; }
+    public String[] generateColIds() { return lastGenerated[1]; }
+
+    private String[][] lastGenerated = {null, null};
+
+    public void generateBothIds() {
         List<Character> letters = new ArrayList<>();
         for (char c : UA.toCharArray()) letters.add(c);
         Collections.shuffle(letters, random);
-
-        String[] ids = new String[TABLE_SIZE];
-        for (int i = 0; i < TABLE_SIZE; i++)
-            ids[i] = "" + letters.get(i*2) + letters.get(i*2 + 1);
-        return ids;
+        // Беремо 24 унікальні літери: перші 12 для рядків, наступні 12 для стовпців
+        String[] rows = new String[TABLE_SIZE];
+        String[] cols = new String[TABLE_SIZE];
+        for (int i = 0; i < TABLE_SIZE; i++) {
+            rows[i] = "" + letters.get(i*2) + letters.get(i*2 + 1);
+            cols[i] = "" + letters.get(12 + i*2) + letters.get(12 + i*2 + 1);
+        }
+        lastGenerated = new String[][]{rows, cols};
     }
 
-    /**
-     * Повертає ідентифікатори як рядок через пробіл: "ФИ ВА ПР ОЛ ДЖ ЄЯ"
-     */
-    public String generateIdentifiersString() {
-        return String.join(" ", generateIdentifiers());
+    public String generateRowIdsString() {
+        generateBothIds();
+        return String.join(" ", lastGenerated[0]);
+    }
+
+    public String generateColIdsString() {
+        // called after generateRowIdsString — returns already generated cols
+        if (lastGenerated[1] == null) generateBothIds();
+        return String.join(" ", lastGenerated[1]);
     }
 
     // ==================================================
@@ -253,46 +271,102 @@ public class VariantCipherService implements CipherService {
         if (raw == null) return "";
         return raw.toUpperCase().chars()
                 .filter(c -> UA.indexOf(c) >= 0)
-                .collect(StringBuilder::new,
-                        StringBuilder::appendCodePoint,
-                        StringBuilder::append)
+                .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
                 .toString();
     }
 
-    /**
-     * Парсить ідентифікатори з рядка виду "ФИ ВА ПР ОЛ ДЖ ЄЯ".
-     * Якщо рядок порожній — генерує нові.
-     */
-    private String[] parseIdentifiers(String raw, String type, char[][] table) {
-        if (raw == null || raw.isBlank()) return generateIdentifiers();
-        String[] parts = raw.trim().toUpperCase().split("\\s+");
-        if (parts.length == TABLE_SIZE) return parts;
-        return generateIdentifiers();
+    private String[] parseIds(String raw, int size) {
+        if (raw != null && !raw.isBlank()) {
+            String[] parts = raw.trim().toUpperCase().split("\\s+");
+            if (parts.length == size) return parts;
+        }
+        // fallback — generate (note: may overlap, caller should check)
+        generateBothIds();
+        return lastGenerated[0];
+    }
+
+    private boolean hasOverlap(String[] rowIds, String[] colIds) {
+        Set<Character> rowChars = new HashSet<>();
+        for (String id : rowIds) for (char c : id.toCharArray()) rowChars.add(c);
+        for (String id : colIds) for (char c : id.toCharArray()) if (rowChars.contains(c)) return true;
+        return false;
     }
 
     private Map<Character, int[]> buildPositionMap(char[][] table) {
         Map<Character, int[]> map = new HashMap<>();
         for (int i = 0; i < TABLE_SIZE; i++)
             for (int j = 0; j < TABLE_SIZE; j++)
-                if (table[i][j] != ' ')
-                    map.put(table[i][j], new int[]{i, j});
+                if (table[i][j] != ' ') map.put(table[i][j], new int[]{i, j});
         return map;
     }
 
     private List<String> buildTableSteps(char[][] table, String[] rowIds, String[] colIds) {
         List<String> lines = new ArrayList<>();
-        // Header
         StringBuilder header = new StringBuilder("       ");
         for (String id : colIds) header.append(String.format("%-5s", id));
         lines.add(header.toString());
-
         for (int i = 0; i < TABLE_SIZE; i++) {
             StringBuilder row = new StringBuilder(String.format("%-7s", rowIds[i]));
-            for (int j = 0; j < TABLE_SIZE; j++) {
+            for (int j = 0; j < TABLE_SIZE; j++)
                 row.append(table[i][j] == ' ' ? "  -  " : String.format("  %-3c", table[i][j]));
-            }
             lines.add(row.toString());
         }
         return lines;
     }
+
+    /**
+     * Відновлює пробіли з оригінального тексту у шифрограму/розшифрований текст.
+     * Варіантний шифр: кожна літера → 2 символи шифру, пробіл → пробіл.
+     */
+    private String restoreSpacesVariant(String original, String cipherPairs) {
+        StringBuilder result = new StringBuilder();
+        int pairIdx = 0;
+        for (char origChar : original.toUpperCase().toCharArray()) {
+            if (UA.indexOf(origChar) >= 0) {
+                if (pairIdx + 1 < cipherPairs.length()) {
+                    result.append(cipherPairs, pairIdx, pairIdx + 2);
+                    pairIdx += 2;
+                }
+            } else {
+                result.append(origChar);
+            }
+        }
+        return result.toString();
+    }
+
+    /**
+     * Відновлює пробіли з шифротексту у розшифрований текст.
+     * Шифротекст містить пари літер без пробілів, оригінальний — з пробілами.
+     * Але при дешифруванні ми маємо шифротекст (може мати пробіли якщо вони збереглись).
+     * Тут ми відновлюємо пробіли за шаблоном оригінального шифротексту.
+     */
+    private String restoreSpacesDecrypt(String cipherWithSpaces, String deciphered) {
+        // cipherWithSpaces — шифротекст як ввів користувач (може містити пробіли)
+        // deciphered — розшифровані літери без пробілів
+        StringBuilder result = new StringBuilder();
+        int letterIdx = 0;
+        // Рахуємо пари в шифротексті (пропускаємо пробіли)
+        String cipherOnly = cipherWithSpaces.toUpperCase().replaceAll("\s", "");
+        // позиції пробілів відносно пар: пробіл після i-ї пари
+        // але простіше: проходимо по оригінальному шифротексту символ за символом
+        int pairCount = 0;
+        for (int i = 0; i < cipherWithSpaces.length(); i++) {
+            char ch = Character.toUpperCase(cipherWithSpaces.charAt(i));
+            if (ch == ' ') {
+                // пробіл між парами → пробіл у результаті
+                if (letterIdx > 0) result.append(' ');
+            } else {
+                // частина пари — рахуємо по 2
+                pairCount++;
+                if (pairCount % 2 == 0) {
+                    // завершили пару → додаємо одну розшифровану літеру
+                    if (letterIdx < deciphered.length()) {
+                        result.append(deciphered.charAt(letterIdx++));
+                    }
+                }
+            }
+        }
+        return result.toString();
+    }
+
 }

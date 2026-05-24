@@ -95,9 +95,12 @@ public class KeyGeneratorController {
      */
     @GetMapping("/variant")
     public Map<String, String> generateVariantKey() {
+        // Генеруємо ключове слово
         String keyword = keyGeneratorService.generateVerticalKey(6);
-        String rowIds  = variantCipherService.generateIdentifiersString();
-        String colIds  = variantCipherService.generateIdentifiersString();
+        // Генеруємо обидва набори ідентифікаторів РАЗОМ — гарантовано без перетину
+        // 24 унікальні літери: перші 12 → рядки, наступні 12 → стовпці
+        String rowIds = variantCipherService.generateRowIdsString();
+        String colIds = variantCipherService.generateColIdsString();
         Map<String, String> result = new HashMap<>();
         result.put("key",  keyword);
         result.put("key2", rowIds);

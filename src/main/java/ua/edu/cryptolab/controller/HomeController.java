@@ -21,7 +21,7 @@ public class HomeController {
     public static List<LabInfo> getLabList() {
         return List.of(
                 new LabInfo(1,  "Шифри перестановки",    "Блочна, вертикальна, подвійна",       "/lab1",  "bi-shuffle",            "bg-primary"),
-                new LabInfo(2,  "Шифр Цезаря",            "Адитивні шифри заміни",               "/lab2",  "bi-arrow-right-circle", "bg-info"),
+                new LabInfo(2,  "Шифри заміни",             "Цезар, Хілла, Варіантні",               "/lab2",  "bi-arrow-right-circle", "bg-info"),
                 new LabInfo(3,  "Шифр Плейфера",          "Біграмний шифр",                      "/lab3",  "bi-grid-3x3",           "bg-success"),
                 new LabInfo(4,  "Шифр Хілла",             "Матричне шифрування",                 "/lab4",  "bi-table",              "bg-warning"),
                 new LabInfo(5,  "Шифри гамування",        "Потокові адитивні шифри",             "/lab5",  "bi-wave-square",        "bg-danger"),

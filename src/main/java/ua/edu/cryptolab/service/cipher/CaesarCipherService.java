@@ -69,10 +69,12 @@ public class CaesarCipherService implements CipherService {
         List<String> steps = new ArrayList<>();
         StringBuilder result = new StringBuilder();
 
+        steps.add("КРОК 1 — параметри шифрування:");
         steps.add(String.format("Алфавіт: %s (%d символів)", UKRAINIAN_ALPHABET, ALPHABET_SIZE));
         steps.add(String.format("Ключ (зсув K = %d)", shift));
         steps.add("Формула: C(i) = (P(i) + K) mod " + ALPHABET_SIZE);
         steps.add("─".repeat(50));
+        steps.add("КРОК 2 — шифруємо кожен символ:");
 
         for (char ch : input.toCharArray()) {
             int uaIndex = UKRAINIAN_ALPHABET.indexOf(ch);
@@ -104,6 +106,7 @@ public class CaesarCipherService implements CipherService {
         }
 
         steps.add("─".repeat(50));
+        steps.add("КРОК 3 — результат:");
         steps.add("Результат: " + result);
 
         return CipherResult.success(result.toString(), steps);
@@ -121,10 +124,12 @@ public class CaesarCipherService implements CipherService {
         List<String> steps = new ArrayList<>();
         StringBuilder result = new StringBuilder();
 
+        steps.add("КРОК 1 — параметри дешифрування:");
         steps.add(String.format("Алфавіт: %s (%d символів)", UKRAINIAN_ALPHABET, ALPHABET_SIZE));
         steps.add(String.format("Ключ (зсув K = %d)", shift));
         steps.add("Формула: P(i) = (C(i) - K + N) mod " + ALPHABET_SIZE);
         steps.add("─".repeat(50));
+        steps.add("КРОК 2 — дешифруємо кожен символ:");
 
         for (char ch : input.toCharArray()) {
             int uaIndex = UKRAINIAN_ALPHABET.indexOf(ch);
@@ -153,6 +158,7 @@ public class CaesarCipherService implements CipherService {
         }
 
         steps.add("─".repeat(50));
+        steps.add("КРОК 3 — результат:");
         steps.add("Результат: " + result);
 
         return CipherResult.success(result.toString(), steps);

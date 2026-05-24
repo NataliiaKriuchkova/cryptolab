@@ -64,17 +64,22 @@ public class HillCipherService implements CipherService {
         String validErr = validate(request);
         if (validErr != null) return CipherResult.error(validErr);
 
-        String input = prepareText(request.getInputText());
+        // Зберігаємо позиції пробілів та розділових знаків оригіналу
+        String rawUpper = request.getInputText().toUpperCase();
+        // Відфільтрований текст (лише літери алфавіту)
+        String input = prepareText(rawUpper);
+
         int[][] K = parseMatrix(request.getKey().trim());
         List<String> steps = new ArrayList<>();
 
-        steps.add("Алфавіт: А=0, Б=1, ..., Я=32  (N = 33)");
+        steps.add("КРОК 1 — кодуємо алфавіт: А=0, Б=1, ..., Я=32  (N = 33)");
         steps.add("Матриця ключа K:");
         steps.add(formatMatrix(K));
         steps.add("─".repeat(50));
 
         // Check invertibility
         int det = determinant3x3(K, MOD);
+        steps.add("КРОК 2 — перевіряємо оборотність матриці:");
         steps.add("det(K) mod 33 = " + det);
         if (NumberTheoryUtil.modInverse(det, MOD) == -1) {
             return CipherResult.error(
@@ -84,14 +89,17 @@ public class HillCipherService implements CipherService {
         }
 
         // Pad to multiple of BLOCK
-        while (input.length() % BLOCK != 0) input += "Я"; // pad with Я (index 32)
-        steps.add("Доповнений текст: " + input);
+        String padded = input;
+        while (padded.length() % BLOCK != 0) padded += "Я";
+        steps.add("КРОК 3 — доповнюємо текст до кратного " + BLOCK + ":");
+        steps.add("Доповнений текст: " + padded);
+        steps.add("КРОК 4 — шифруємо блоками по " + BLOCK + " символи:");
         steps.add("─".repeat(50));
 
-        StringBuilder result = new StringBuilder();
+        StringBuilder cipherLetters = new StringBuilder();
 
-        for (int i = 0; i < input.length(); i += BLOCK) {
-            String block = input.substring(i, i + BLOCK);
+        for (int i = 0; i < padded.length(); i += BLOCK) {
+            String block = padded.substring(i, i + BLOCK);
             int[] P = new int[BLOCK];
             for (int j = 0; j < BLOCK; j++) {
                 int idx = UA.indexOf(block.charAt(j));
@@ -116,13 +124,17 @@ public class HillCipherService implements CipherService {
             }
             steps.add("Результат блоку: " + blockStep);
             steps.add("");
-            result.append(blockStep);
+            cipherLetters.append(blockStep);
         }
 
+        // Відновлюємо пробіли з оригіналу у тих самих відносних позиціях
+        String result = restoreSpaces(rawUpper, cipherLetters.toString());
+
         steps.add("─".repeat(50));
+        steps.add("КРОК 5 — відновлюємо пробіли та результат:");
         steps.add("Шифрограма: " + result);
 
-        return CipherResult.success(result.toString(), steps);
+        return CipherResult.success(result, steps);
     }
 
     // ==================================================
@@ -150,9 +162,11 @@ public class HillCipherService implements CipherService {
         }
 
         int[][] Kinv = inverse3x3(K, MOD, detInv);
+        steps.add("КРОК 1 — обчислюємо обернену матрицю:");
         steps.add("det(K) mod 33 = " + det + ",  det⁻¹ mod 33 = " + detInv);
         steps.add("Обернена матриця K⁻¹:");
         steps.add(formatMatrix(Kinv));
+        steps.add("КРОК 2 — дешифруємо блоками по " + BLOCK + " символи:");
         steps.add("─".repeat(50));
 
         if (input.length() % BLOCK != 0) {
@@ -193,8 +207,11 @@ public class HillCipherService implements CipherService {
         }
 
         steps.add("─".repeat(50));
-        // Remove padding (trailing Я if was added)
-        String finalResult = result.toString().replaceAll("Я+$", "");
+        steps.add("КРОК 3 — видаляємо доповнення та відновлюємо пробіли:");
+        String deciphered = result.toString().replaceAll("Я+$", "");
+        // Відновлюємо пробіли з оригінального шифротексту
+        String rawCipher = request.getInputText().toUpperCase();
+        String finalResult = restoreSpaces(rawCipher, deciphered);
         steps.add("Розшифрований текст: " + finalResult);
 
         return CipherResult.success(finalResult, steps);
@@ -321,5 +338,29 @@ public class HillCipherService implements CipherService {
             sb.append(v[i]);
         }
         return sb.append("]").toString();
+    }
+
+    /**
+     * Вставляє пробіли назад у зашифрований/розшифрований текст,
+     * зберігаючи структуру оригіналу (пробіли на тих самих відносних позиціях).
+     *
+     * Наприклад:  "ВОВА И" (оригінал)  +  "ЖШФЗМФ" (шифр-літери)
+     *          →  "ЖШФЗ МФ"
+     */
+    private String restoreSpaces(String original, String cipherLetters) {
+        StringBuilder result = new StringBuilder();
+        int letterIdx = 0;
+        for (int i = 0; i < original.length() && letterIdx < cipherLetters.length(); i++) {
+            char origChar = original.charAt(i);
+            if (UA.indexOf(Character.toUpperCase(origChar)) >= 0) {
+                // це літера — беремо наступну шифровану літеру
+                result.append(cipherLetters.charAt(letterIdx++));
+            } else {
+                // пробіл або інший символ — залишаємо як є
+                result.append(origChar);
+            }
+        }
+        // якщо залишились шифровані літери (доповнення) — не додаємо
+        return result.toString();
     }
 }
