@@ -1,84 +1,70 @@
+// src/main/java/ua/edu/cryptolab/controller/Lab2Controller.java
 package ua.edu.cryptolab.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import ua.edu.cryptolab.model.CipherRequest;
 import ua.edu.cryptolab.model.CipherResult;
 import ua.edu.cryptolab.service.cipher.CaesarCipherService;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import ua.edu.cryptolab.service.cipher.HillCipherService;
+import ua.edu.cryptolab.service.cipher.VariantCipherService;
 
 @Controller
 @RequestMapping("/lab2")
 @RequiredArgsConstructor
-public class Lab2Controller {
+public class Lab2Controller extends BaseLabController {
 
     private final CaesarCipherService caesarCipherService;
+    private final HillCipherService   hillCipherService;
+    private final VariantCipherService variantCipherService;
 
-    // ── GET /lab2 — порожня форма ──────────────────────────────────────────
     @GetMapping
     public String showPage(Model model) {
-        model.addAttribute("activePage", "lab2");
-        model.addAttribute("labs", HomeController.getLabList());
-        // request = null → шаблон показує порожню форму
-        model.addAttribute("request", null);
-        model.addAttribute("result", null);
+        populateModel(model, "lab2", emptyRequest(), null);
         return "lab2/index";
     }
 
-    // ── POST /lab2/process — шифрування/дешифрування ──────────────────────
     @PostMapping("/process")
     public String process(
-            @RequestParam(defaultValue = "")        String inputText,
-            @RequestParam(defaultValue = "3")       String key,
+            @RequestParam(defaultValue = "") String inputText,
+            @RequestParam(defaultValue = "") String key,
+            @RequestParam(defaultValue = "") String key2,  // row identifiers (variant)
+            @RequestParam(defaultValue = "") String key3,  // col identifiers (variant)
             @RequestParam(defaultValue = "encrypt") String operation,
+            @RequestParam(defaultValue = "caesar") String mode,
             Model model) {
 
-        // Збираємо об'єкт запиту (для збереження значень у формі)
         CipherRequest request = new CipherRequest();
         request.setInputText(inputText);
         request.setKey(key);
+        request.setKey2(key2);
+        request.setKey3(key3);
         request.setOperation(operation);
+        request.setMode(mode);
 
-        CipherResult result = "encrypt".equals(operation)
-                ? caesarCipherService.encrypt(request)
-                : caesarCipherService.decrypt(request);
+        CipherResult result = switch (mode) {
 
-        model.addAttribute("activePage", "lab2");
-        model.addAttribute("labs", HomeController.getLabList());
-        model.addAttribute("request", request);
-        model.addAttribute("result", result);
-        return "lab2/index";
-    }
+            // ── Шифр Цезаря ──────────────────────────────────────
+            case "caesar" -> "encrypt".equals(operation)
+                    ? caesarCipherService.encrypt(request)
+                    : caesarCipherService.decrypt(request);
 
-    // ── POST /lab2/upload — завантаження .txt файлу ───────────────────────
-    @PostMapping("/upload")
-    public String uploadFile(
-            @RequestParam("file")                   MultipartFile file,
-            @RequestParam(defaultValue = "3")       String key,
-            @RequestParam(defaultValue = "encrypt") String operation,
-            Model model) throws IOException {
+            // ── Шифр Хілла ───────────────────────────────────────
+            case "hill" -> "encrypt".equals(operation)
+                    ? hillCipherService.encrypt(request)
+                    : hillCipherService.decrypt(request);
 
-        CipherRequest request = new CipherRequest();
-        request.setKey(key);
-        request.setOperation(operation);
+            // ── Варіантні шифри ──────────────────────────────────
+            case "variant" -> "encrypt".equals(operation)
+                    ? variantCipherService.encrypt(request)
+                    : variantCipherService.decrypt(request);
 
-        if (!file.isEmpty()) {
-            String content = new String(file.getBytes(), StandardCharsets.UTF_8);
-            request.setInputText(content);
-        }
+            default -> CipherResult.error("Невідомий режим: " + mode);
+        };
 
-        model.addAttribute("activePage", "lab2");
-        model.addAttribute("labs", HomeController.getLabList());
-        model.addAttribute("request", request);
-        model.addAttribute("result", null);
-        model.addAttribute("uploadSuccess",
-                "Файл завантажено: " + file.getOriginalFilename() +
-                        " (" + file.getSize() + " байт)");
+        populateModel(model, "lab2", request, result);
         return "lab2/index";
     }
 }

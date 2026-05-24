@@ -4,17 +4,24 @@ package ua.edu.cryptolab.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import ua.edu.cryptolab.service.KeyGeneratorService;
+import ua.edu.cryptolab.service.cipher.HillCipherService;
+import ua.edu.cryptolab.service.cipher.VariantCipherService;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
  * REST endpoint for random key generation.
- * Called via fetch() from lab1/index.html JavaScript.
  *
- * GET /api/keygen/block?size=5         → { "key": "3 1 5 2 4" }
- * GET /api/keygen/vertical?length=5    → { "key": "НДМЖБ" }
- * GET /api/keygen/equivalent?cols=3&rows=5 → { "key": "АВД", "key2": "ГЄЖЗИ" }
+ * Lab 1:
+ *   GET /api/keygen/block?size=5
+ *   GET /api/keygen/vertical?length=5
+ *   GET /api/keygen/equivalent?cols=3&rows=5
+ *
+ * Lab 2:
+ *   GET /api/keygen/caesar
+ *   GET /api/keygen/hill
+ *   GET /api/keygen/variant?keyword=ДЯДИНА  (також повертає row/col ids)
  */
 @RestController
 @RequestMapping("/api/keygen")
@@ -22,48 +29,79 @@ import java.util.Map;
 public class KeyGeneratorController {
 
     private final KeyGeneratorService keyGeneratorService;
+    private final HillCipherService   hillCipherService;
+    private final VariantCipherService variantCipherService;
+
+    // ── LAB 1 ────────────────────────────────────────────────────
 
     @GetMapping("/block")
     public Map<String, String> generateBlockKey(
             @RequestParam(defaultValue = "5") int size) {
-
-        // Clamp to reasonable range
-        int safeSize = Math.max(2, Math.min(size, 20));
-
-        Map<String, String> result = new HashMap<>();
-        result.put("key", keyGeneratorService.generateBlockKey(safeSize));
-        return result;
+        int s = Math.max(2, Math.min(size, 20));
+        return Map.of("key", keyGeneratorService.generateBlockKey(s));
     }
 
     @GetMapping("/vertical")
     public Map<String, String> generateVerticalKey(
-            @RequestParam(defaultValue = "5") int length) {
-
-        int safeLen = Math.max(2, Math.min(length, 20));
-
-        Map<String, String> result = new HashMap<>();
-        result.put("key", keyGeneratorService.generateVerticalKey(safeLen));
-        return result;
+            @RequestParam(defaultValue = "6") int length) {
+        int l = Math.max(2, Math.min(length, 20));
+        return Map.of("key", keyGeneratorService.generateVerticalKey(l));
     }
 
     @GetMapping("/equivalent")
     public Map<String, String> generateEquivalentKeys(
             @RequestParam(defaultValue = "3") int cols,
             @RequestParam(defaultValue = "5") int rows) {
+        int c = Math.max(2, Math.min(cols, 15));
+        int r = Math.max(2, Math.min(rows, 15));
+        if (c + r > 33) r = 33 - c;
+        String[] keys = keyGeneratorService.generateEquivalentKeys(c, r);
+        return Map.of("key", keys[0], "key2", keys[1]);
+    }
 
-        int safeCols = Math.max(2, Math.min(cols, 15));
-        int safeRows = Math.max(2, Math.min(rows, 15));
+    // ── LAB 2 ────────────────────────────────────────────────────
 
-        // Make sure cols+rows doesn't exceed alphabet size (33)
-        if (safeCols + safeRows > 33) {
-            safeRows = 33 - safeCols;
-        }
+    /**
+     * Шифр Цезаря — випадковий зсув від 1 до 32.
+     */
+    @GetMapping("/caesar")
+    public Map<String, String> generateCaesarKey() {
+        int shift = 1 + (int)(Math.random() * 32);
+        return Map.of("key", String.valueOf(shift));
+    }
 
-        String[] keys = keyGeneratorService.generateEquivalentKeys(safeCols, safeRows);
-
+    /**
+     * Шифр Хілла — випадкова оборотна матриця 3×3 mod 33.
+     * Повертає:
+     *   key  — 9 чисел через пробіл (рядки матриці підряд)
+     *   display — матриця у форматі для відображення
+     */
+    @GetMapping("/hill")
+    public Map<String, String> generateHillKey() {
+        String key = hillCipherService.generateKey();
+        String display = hillCipherService.formatKeyForDisplay(key);
         Map<String, String> result = new HashMap<>();
-        result.put("key",  keys[0]);
-        result.put("key2", keys[1]);
+        result.put("key", key);
+        result.put("display", display);
+        return result;
+    }
+
+    /**
+     * Варіантні шифри — випадкове ключове слово + ідентифікатори рядків/стовпців.
+     * Повертає:
+     *   key  — ключове слово (гасло для таблиці Трисемус)
+     *   key2 — ідентифікатори рядків (6 пар літер через пробіл)
+     *   key3 — ідентифікатори стовпців (6 пар літер через пробіл)
+     */
+    @GetMapping("/variant")
+    public Map<String, String> generateVariantKey() {
+        String keyword = keyGeneratorService.generateVerticalKey(6);
+        String rowIds  = variantCipherService.generateIdentifiersString();
+        String colIds  = variantCipherService.generateIdentifiersString();
+        Map<String, String> result = new HashMap<>();
+        result.put("key",  keyword);
+        result.put("key2", rowIds);
+        result.put("key3", colIds);
         return result;
     }
 }
