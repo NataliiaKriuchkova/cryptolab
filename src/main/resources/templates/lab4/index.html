@@ -303,11 +303,20 @@
                                 </th:block>
 
                                 <!-- ДЕШИФРУВАННЯ: просто текст -->
-                                <th:block th:if="${request == null or request.operation != 'encrypt'}">
+                                <th:block th:if="${request != null and request.operation == 'decrypt'}">
                                     <div class="text-muted small mb-1">Розшифрований текст:</div>
                                     <textarea id="resultText"
                                               class="form-control cipher-textarea cipher-result"
                                               rows="4" readonly
+                                              th:text="${result.outputText}"></textarea>
+                                </th:block>
+
+                                <!-- ДОСЛІДЖЕННЯ: перші біти гами -->
+                                <th:block th:if="${request == null or (request.operation != 'encrypt' and request.operation != 'decrypt')}">
+                                    <div class="text-muted small mb-1">Згенерована послідовність (перші 64 біти гами):</div>
+                                    <textarea id="resultText"
+                                              class="form-control cipher-textarea cipher-result font-monospace"
+                                              rows="3" readonly
                                               th:text="${result.outputText}"></textarea>
                                 </th:block>
 
