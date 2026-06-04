@@ -5,39 +5,201 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import ua.edu.cryptolab.model.CipherRequest;
 import ua.edu.cryptolab.model.CipherResult;
-import ua.edu.cryptolab.service.StubCipherService;
+import ua.edu.cryptolab.service.asymmetric.KnapsackService;
 
+import java.io.IOException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Lab6Controller — Knapsack cipher, Лабораторна робота №6.
+ *
+ * GET  /lab6            — порожня сторінка
+ * POST /lab6/generate   — генерація ключів
+ * POST /lab6/encrypt    — шифрування
+ * POST /lab6/decrypt    — дешифрування
+ *
+ * ВАЖЛИВО: форма використовує enctype="multipart/form-data" (через file upload).
+ * Spring Boot з multipart читає текстові параметри як ISO-8859-1, тому
+ * для коректного відображення кирилиці треба re-encode:
+ *   bytes = param.getBytes(ISO_8859_1) → new String(bytes, UTF_8)
+ * Після цього getBytes("windows-1251") у сервісі дає коректні байти.
+ */
 @Controller
 @RequestMapping("/lab6")
 @RequiredArgsConstructor
 public class Lab6Controller extends BaseLabController {
 
-    private final StubCipherService stubService;
+    private final KnapsackService knapsackService;
 
+    private static final Charset WIN1251 = Charset.forName("windows-1251");
+
+    // ── GET ─────────────────────────────────────────────────────────
     @GetMapping
     public String showPage(Model model) {
-        populateModel(model, "lab6", emptyRequest(), null);
+        CipherRequest req = emptyRequest();
+        req.setKey(String.valueOf(KnapsackService.DEFAULT_D0));
+        req.setKey2(KnapsackService.DEFAULT_HMIN + "-" + KnapsackService.DEFAULT_HMAX);
+        populateModel(model, "lab6", req, null);
         return "lab6/index";
     }
 
-    @PostMapping("/process")
-    public String process(
-            @RequestParam(defaultValue = "") String initialState,
-            @RequestParam(defaultValue = "") String polynomial,
-            @RequestParam(defaultValue = "8") String outputBits,
+    // ── POST /generate ──────────────────────────────────────────────
+    @PostMapping("/generate")
+    public String generate(
+            @RequestParam(defaultValue = "64")  long d0,
+            @RequestParam(defaultValue = "50")  int  hMin,
+            @RequestParam(defaultValue = "100") int  hMax,
             Model model) {
 
-        CipherRequest request = new CipherRequest();
-        request.setInputText(initialState);
-        request.setKey(polynomial);
-        request.setKey2(outputBits);
-
-        CipherResult result = stubService.stub(
-                initialState.isBlank() ? "1010" : initialState, "РСЛЗЗ (LFSR)");
-
-        populateModel(model, "lab6", request, result);
+        if (hMin >= hMax) hMax = hMin + 1;
+        CipherResult result = knapsackService.generateKeys(d0, hMin, hMax);
+        populateModel(model, "lab6", buildKeyRequest(d0, hMin, hMax), result);
         return "lab6/index";
+    }
+
+    // ── POST /encrypt ────────────────────────────────────────────────
+    @PostMapping("/encrypt")
+    public String encrypt(
+            @RequestParam(defaultValue = "") String inputText,
+            @RequestParam(required = false)  MultipartFile textFile,
+            @RequestParam(defaultValue = "") String eKey,
+            @RequestParam(defaultValue = "") String mParam,
+            @RequestParam(defaultValue = "") String nParam,
+            Model model) {
+
+        String text;
+        if (textFile != null && !textFile.isEmpty()) {
+            // Файл: пробуємо UTF-8, потім Windows-1251
+            try {
+                byte[] bytes = textFile.getBytes();
+                text = decodeFileBytes(bytes);
+            } catch (IOException ex) {
+                populateModel(model, "lab6",
+                        buildCipherRequest("", "", eKey, mParam, nParam, "encrypt"),
+                        CipherResult.error("Помилка читання файлу: " + ex.getMessage()));
+                return "lab6/index";
+            }
+        } else {
+            // Textarea: multipart передає UTF-8 байти як ISO-8859-1 символи → виправляємо
+            text = fixMultipartEncoding(inputText);
+        }
+
+        CipherResult result = knapsackService.encrypt(text, eKey, mParam, nParam);
+        populateModel(model, "lab6",
+                buildCipherRequest(text, "", eKey, mParam, nParam, "encrypt"), result);
+        return "lab6/index";
+    }
+
+    // ── POST /decrypt ────────────────────────────────────────────────
+    @PostMapping("/decrypt")
+    public String decrypt(
+            @RequestParam(defaultValue = "") String inputText,
+            @RequestParam(required = false)  MultipartFile textFile,
+            @RequestParam(defaultValue = "") String dKey,
+            @RequestParam(defaultValue = "") String mParam,
+            @RequestParam(defaultValue = "") String nParam,
+            @RequestParam(required = false)  MultipartFile keyFile,
+            Model model) {
+
+        // Шифротекст (числа — ASCII, re-encoding не потрібен)
+        String text = inputText;
+        if (textFile != null && !textFile.isEmpty()) {
+            try {
+                text = new String(textFile.getBytes(), StandardCharsets.UTF_8);
+            } catch (IOException ex) {
+                populateModel(model, "lab6",
+                        buildCipherRequest(text, dKey, "", mParam, nParam, "decrypt"),
+                        CipherResult.error("Помилка читання файлу: " + ex.getMessage()));
+                return "lab6/index";
+            }
+        }
+
+        // Файл з приватним ключем (формат: d={...}\nm=...\nn=...)
+        if (keyFile != null && !keyFile.isEmpty()) {
+            try {
+                String keyContent = new String(keyFile.getBytes(), StandardCharsets.UTF_8).trim();
+                for (String line : keyContent.split("\\r?\\n")) {
+                    if (line.startsWith("d=")) dKey   = line.substring(2).trim();
+                    if (line.startsWith("m=")) mParam = line.substring(2).trim();
+                    if (line.startsWith("n=")) nParam = line.substring(2).trim();
+                }
+            } catch (IOException ex) {
+                populateModel(model, "lab6",
+                        buildCipherRequest(text, dKey, "", mParam, nParam, "decrypt"),
+                        CipherResult.error("Помилка читання файлу ключа: " + ex.getMessage()));
+                return "lab6/index";
+            }
+        }
+
+        CipherResult result = knapsackService.decrypt(text, dKey, mParam, nParam);
+        populateModel(model, "lab6",
+                buildCipherRequest(text, dKey, "", mParam, nParam, "decrypt"), result);
+        return "lab6/index";
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // ENCODING HELPERS
+    // ════════════════════════════════════════════════════════════════
+
+    /**
+     * Виправляє кодування параметра з multipart форми.
+     *
+     * Spring Boot читає текстові параметри multipart/form-data як ISO-8859-1.
+     * Браузер відправляє UTF-8. Тому треба: param.getBytes(ISO_8859_1) → new String(bytes, UTF_8).
+     * Це відновлює правильний Unicode рядок, з якого потім getBytes("windows-1251") дасть вірні байти.
+     */
+    private String fixMultipartEncoding(String s) {
+        if (s == null) return "";
+        try {
+            byte[] rawBytes = s.getBytes(StandardCharsets.ISO_8859_1);
+            return new String(rawBytes, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return s; // якщо не вдалось — повертаємо як є
+        }
+    }
+
+    /**
+     * Декодує байти завантаженого файлу.
+     * Спочатку пробує UTF-8, потім Windows-1251.
+     */
+    private String decodeFileBytes(byte[] bytes) {
+        // Пробуємо UTF-8
+        try {
+            String s = new String(bytes, StandardCharsets.UTF_8);
+            // Перевіряємо що декодування вдалось (немає replacement chars)
+            byte[] back = s.getBytes(StandardCharsets.UTF_8);
+            if (back.length == bytes.length) return s;
+        } catch (Exception ignored) {}
+        // Fallback: Windows-1251
+        return new String(bytes, WIN1251);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // HELPERS
+    // ════════════════════════════════════════════════════════════════
+
+    private CipherRequest buildKeyRequest(long d0, int hMin, int hMax) {
+        CipherRequest req = new CipherRequest();
+        req.setKey(String.valueOf(d0));
+        req.setKey2(hMin + "-" + hMax);
+        req.setOperation("generate");
+        req.setMode("generate");
+        return req;
+    }
+
+    private CipherRequest buildCipherRequest(String text, String dKey, String eKey,
+                                             String m, String n, String op) {
+        CipherRequest req = new CipherRequest();
+        req.setInputText(text);
+        req.setKey(dKey.isEmpty() ? eKey : dKey);
+        req.setKey2(m);
+        req.setKey3(n);
+        req.setOperation(op);
+        req.setMode("cipher");
+        return req;
     }
 }
