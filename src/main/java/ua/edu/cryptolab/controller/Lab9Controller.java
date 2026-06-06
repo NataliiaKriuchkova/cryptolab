@@ -7,17 +7,26 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import ua.edu.cryptolab.model.CipherRequest;
 import ua.edu.cryptolab.model.CipherResult;
-import ua.edu.cryptolab.service.StubCipherService;
+import ua.edu.cryptolab.service.signature.SignatureService;
 
-import java.util.ArrayList;
-import java.util.List;
-
+/**
+ * Lab9Controller — Електронний цифровий підпис (RSA + Ель-Гамаль), Лаб. №9 (варіант 6).
+ *
+ * GET  /lab9                — сторінка
+ * POST /lab9/rsa-sign       — формування RSA-підпису
+ * POST /lab9/rsa-verify     — перевірка RSA-підпису
+ * POST /lab9/elgamal-sign   — формування підпису Ель-Гамаля
+ * POST /lab9/elgamal-verify — перевірка підпису Ель-Гамаля
+ *
+ * Параметри варіанту 6 за замовчуванням:
+ *   RSA: n=145, e=43.   Ель-Гамаль: p=23, g=5, x=19, k=5, m=11.
+ */
 @Controller
 @RequestMapping("/lab9")
 @RequiredArgsConstructor
 public class Lab9Controller extends BaseLabController {
 
-    private final StubCipherService stubService;
+    private final SignatureService signatureService;
 
     @GetMapping
     public String showPage(Model model) {
@@ -25,59 +34,65 @@ public class Lab9Controller extends BaseLabController {
         return "lab9/index";
     }
 
-    @PostMapping("/process")
-    public String process(
-            @RequestParam(defaultValue = "") String inputText,
-            @RequestParam(defaultValue = "last_second") String variant,
+    // ── RSA ──────────────────────────────────────────────────────────
+    @PostMapping("/rsa-sign")
+    public String rsaSign(
+            @RequestParam(defaultValue = "") String m,
+            @RequestParam(defaultValue = "43")  String e,
+            @RequestParam(defaultValue = "") String p,
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "145") String n,
             Model model) {
-
-        CipherRequest request = new CipherRequest();
-        request.setInputText(inputText);
-        request.setKey(variant);
-
-        CipherResult result = computeChecksum(inputText, variant);
-
-        populateModel(model, "lab9", request, result);
+        CipherResult result = signatureService.rsaSign(m, e, p, q, n);
+        populateModel(model, "lab9", req("rsa-sign"), result);
         return "lab9/index";
     }
 
-    /**
-     * Варіант 6: "Остання та передостання" цифри + XOR
-     * Метод середніх квадратів
-     */
-    private CipherResult computeChecksum(String text, String variant) {
-        if (text.isBlank()) return CipherResult.error("Введіть текст");
+    @PostMapping("/rsa-verify")
+    public String rsaVerify(
+            @RequestParam(defaultValue = "") String m,
+            @RequestParam(defaultValue = "") String s,
+            @RequestParam(defaultValue = "43")  String e,
+            @RequestParam(defaultValue = "145") String n,
+            Model model) {
+        CipherResult result = signatureService.rsaVerify(m, s, e, n);
+        populateModel(model, "lab9", req("rsa-verify"), result);
+        return "lab9/index";
+    }
 
-        List<String> steps = new ArrayList<>();
-        steps.add("Метод хешування: Метод середніх квадратів");
-        steps.add("Варіант 6: Остання та передостання цифри + XOR");
-        steps.add("─".repeat(45));
+    // ── Ель-Гамаль ───────────────────────────────────────────────────
+    @PostMapping("/elgamal-sign")
+    public String elGamalSign(
+            @RequestParam(defaultValue = "11") String m,
+            @RequestParam(defaultValue = "23") String p,
+            @RequestParam(defaultValue = "5")  String g,
+            @RequestParam(defaultValue = "19") String x,
+            @RequestParam(defaultValue = "5")  String k,
+            Model model) {
+        CipherResult result = signatureService.elGamalSign(m, p, g, x, k);
+        populateModel(model, "lab9", req("elgamal-sign"), result);
+        return "lab9/index";
+    }
 
-        StringBuilder hashResult = new StringBuilder();
+    @PostMapping("/elgamal-verify")
+    public String elGamalVerify(
+            @RequestParam(defaultValue = "11") String m,
+            @RequestParam(defaultValue = "")   String a,
+            @RequestParam(defaultValue = "")   String b,
+            @RequestParam(defaultValue = "")   String y,
+            @RequestParam(defaultValue = "23") String p,
+            @RequestParam(defaultValue = "5")  String g,
+            Model model) {
+        CipherResult result = signatureService.elGamalVerify(m, a, b, y, p, g);
+        populateModel(model, "lab9", req("elgamal-verify"), result);
+        return "lab9/index";
+    }
 
-        for (char ch : text.toCharArray()) {
-            int val = (int) ch;
-            long squared = (long) val * val;
-            String sqStr = String.valueOf(squared);
-
-            // Варіант 6: остання та передостання цифри
-            int last = Character.getNumericValue(sqStr.charAt(sqStr.length() - 1));
-            int secondLast = sqStr.length() > 1
-                    ? Character.getNumericValue(sqStr.charAt(sqStr.length() - 2))
-                    : 0;
-
-            int combined = last ^ secondLast; // XOR — варіант 6
-
-            steps.add(String.format(
-                    "'%c' → ASCII=%d → %d² = %d → остання=%d, передостання=%d → XOR=%d",
-                    ch, val, val, squared, last, secondLast, combined));
-
-            hashResult.append(combined);
-        }
-
-        steps.add("─".repeat(45));
-        steps.add("Хеш: " + hashResult);
-
-        return CipherResult.success(hashResult.toString(), steps);
+    // ── Helper ────────────────────────────────────────────────────────
+    private CipherRequest req(String mode) {
+        CipherRequest r = new CipherRequest();
+        r.setMode(mode);          // визначає активну вкладку/секцію у шаблоні
+        r.setOperation("sign");
+        return r;
     }
 }

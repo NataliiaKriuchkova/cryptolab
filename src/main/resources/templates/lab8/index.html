@@ -1,165 +1,511 @@
 <!DOCTYPE html>
 <html lang="uk" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('Ель-Гамаль')}"></head>
+<head th:replace="~{layout :: head('Хешування — Лаб. №8')}"></head>
 <body class="d-flex">
+
 <nav th:replace="~{layout :: sidebar(${activePage}, ${labs})}"></nav>
+
 <div id="main-content" class="flex-grow-1 d-flex flex-column">
-    <header th:replace="~{layout :: navbar('Лаб. №8 — Ель-Гамаль', ${activePage})}"></header>
+    <header th:replace="~{layout :: navbar('Лаб. №8 — Хешування', ${activePage})}"></header>
+
     <main class="page-content flex-grow-1 p-4">
 
+        <!-- ══ Header ══════════════════════════════════════════════════ -->
         <div class="lab-header mb-4">
             <div class="d-flex align-items-center gap-3 flex-wrap">
                 <div class="lab-icon-wrap bg-info bg-opacity-10 text-info">
-                    <i class="bi bi-shield-lock fs-3"></i>
+                    <i class="bi bi-hash fs-3"></i>
                 </div>
                 <div>
                     <h1 class="h3 mb-0 fw-bold">Лабораторна робота №8</h1>
-                    <p class="text-muted mb-0">Асиметричне шифрування · Алгоритм Ель-Гамаля</p>
+                    <p class="text-muted mb-0">Хешування · Створення та аналіз хеш-функцій</p>
                 </div>
-                <span class="badge bg-info ms-auto fs-6 px-3 py-2">Варіант 6</span>
+                <span class="badge bg-info text-dark ms-auto fs-6 px-3 py-2">Варіант 6</span>
             </div>
         </div>
 
+        <!-- ══ Method tabs ═════════════════════════════════════════════ -->
         <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-transparent d-flex justify-content-between"
-                 data-bs-toggle="collapse" data-bs-target="#theory" style="cursor:pointer">
-                <span class="fw-semibold"><i class="bi bi-book me-2 text-info"></i>Теоретична довідка</span>
-                <i class="bi bi-chevron-down"></i>
-            </div>
-            <div id="theory" class="collapse show">
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <div class="formula-box">
-                                <div class="formula-label">Відкритий ключ</div>
-                                <div class="formula-text">y = gˣ mod p</div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="formula-box">
-                                <div class="formula-label">Шифрування</div>
-                                <div class="formula-text">a = gᵏ mod p<br>b = m·yᵏ mod p</div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="formula-box">
-                                <div class="formula-label">Дешифрування</div>
-                                <div class="formula-text">m = b·(aˣ)⁻¹ mod p</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="alert alert-warning mt-3 mb-0">
-                        <i class="bi bi-tools me-2"></i>
-                        <strong>Статус:</strong> Реалізація алгоритму Ель-Гамаля в процесі розробки.
-                    </div>
-                </div>
+            <div class="card-body pb-0">
+                <ul class="nav nav-tabs flex-wrap" id="methodTab">
+                    <li class="nav-item">
+                        <button class="nav-link" type="button" onclick="setMethod('xor', this)">
+                            <i class="bi bi-grid-3x3-gap me-1"></i>Контрольних сум (XOR)
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" type="button" onclick="setMethod('midsquare', this)">
+                            <i class="bi bi-calculator me-1"></i>Середніх квадратів
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" type="button" onclick="setMethod('modular', this)">
+                            <i class="bi bi-percent me-1"></i>Модульне (ділення)
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" type="button" onclick="setMethod('radix', this)">
+                            <i class="bi bi-arrow-left-right me-1"></i>Перетворення системи числення
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" type="button" onclick="setMethod('folding', this)">
+                            <i class="bi bi-layers me-1"></i>Згортання
+                        </button>
+                    </li>
+                </ul>
             </div>
         </div>
 
-        <form action="/lab8/process" method="post">
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header bg-transparent">
-                            <span class="fw-semibold"><i class="bi bi-pencil-square me-2 text-primary"></i>Повідомлення</span>
-                        </div>
-                        <div class="card-body d-flex flex-column">
-            <textarea name="message" id="inputText" class="form-control cipher-textarea flex-grow-1"
-                      placeholder="Введіть числове повідомлення m..." rows="6"
-                      th:text="${request != null ? request.inputText : ''}"></textarea>
-                            <div class="form-text mt-2">Повідомлення m: ціле число, m &lt; p</div>
-                        </div>
+        <!-- Параметри варіанту 6 -->
+        <div class="alert alert-info py-2 px-3 mb-4" style="font-size:13px;">
+            <i class="bi bi-info-circle me-1"></i>
+            <strong>Варіант 6:</strong> блоків = 7 (рівні, зліва направо) ·
+            модуль ділення m = 29 · система числення P = 2, Q = 8 · розмір адреси = 5.
+            Метод середніх квадратів: остання+передостання цифри, об'єднання XOR.
+            Рядок → число: сума кодів символів (за Лекцією 4).
+        </div>
+
+        <!-- ════ ВКЛАДКА: Контрольних сум (XOR) ════ -->
+        <div id="panel-xor" class="method-panel d-none">
+
+            <!-- Секція 1: Обчислення хешу -->
+            <form action="/lab8/hash" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="method" value="xor">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">
+                            <i class="bi bi-grid-3x3-gap me-2 text-success"></i>Контрольних сум (XOR) — обчислення хешу
+                        </span>
+                        <label class="btn btn-sm btn-outline-secondary mb-0">
+                            <i class="bi bi-upload me-1"></i>Файл
+                            <input type="file" name="textFile" accept=".txt" class="d-none"
+                                   onchange="loadFileTo(this, 'input-xor')">
+                        </label>
                     </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header bg-transparent">
-                            <span class="fw-semibold"><i class="bi bi-sliders me-2 text-warning"></i>Параметри</span>
-                        </div>
-                        <div class="card-body d-flex flex-column gap-3">
-                            <div class="row g-3">
-                                <div class="col-6">
-                                    <label class="form-label fw-medium">Просте p</label>
-                                    <input type="number" name="p" class="form-control cipher-key-input"
-                                           placeholder="11" value="11">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label fw-medium">Первісний корінь g</label>
-                                    <input type="number" name="g" class="form-control cipher-key-input"
-                                           placeholder="2" value="2">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label fw-medium">Приватний ключ x</label>
-                                    <input type="number" name="x" class="form-control cipher-key-input"
-                                           placeholder="8" value="8">
-                                    <div class="form-text">g &lt; p, x &lt; p</div>
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label fw-medium">Сесійний ключ k</label>
-                                    <input type="number" name="k" class="form-control" placeholder="4" value="4">
-                                    <div class="form-text">Випадковий, k &lt; p-1</div>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="form-label fw-medium">Операція</label>
-                                <div class="operation-cards-grid">
-                                    <div class="operation-card selected" id="cardEncrypt" onclick="selectOp('encrypt')">
-                                        <input type="radio" name="operation" value="encrypt" id="opEncrypt" checked>
-                                        <label for="opEncrypt" style="cursor:pointer">
-                                            <i class="bi bi-lock-fill text-success fs-4 d-block mb-1"></i>
-                                            <strong>Зашифрувати</strong>
-                                        </label>
-                                    </div>
-                                    <div class="operation-card" id="cardDecrypt" onclick="selectOp('decrypt')">
-                                        <input type="radio" name="operation" value="decrypt" id="opDecrypt">
-                                        <label for="opDecrypt" style="cursor:pointer">
-                                            <i class="bi bi-unlock-fill text-warning fs-4 d-block mb-1"></i>
-                                            <strong>Дешифрувати</strong>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="mt-auto d-grid">
-                                <button type="submit" class="btn btn-info btn-lg text-white">
-                                    <i class="bi bi-play-fill me-2"></i>Виконати
+                    <div class="card-body">
+                        <label class="form-label fw-medium">Вхідне повідомлення</label>
+                        <textarea name="inputText" id="input-xor"
+                                  class="form-control cipher-textarea mb-3"
+                                  placeholder="Введіть текст для хешування..." rows="4"
+                                  th:text="${request != null and request.mode == 'hash' and request.key == 'xor' ? request.inputText : ''}"></textarea>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-auto"><label class="form-label fw-medium">Блоків</label><input type="number" name="blocks" value="7" min="1" class="form-control cipher-key-input" style="width:90px;"></div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-hash me-1"></i>Обчислити хеш
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </form>
+            </form>
 
-        <div th:if="${result}" class="mt-4">
-            <div th:if="${!result.success}" class="alert alert-danger d-flex gap-3">
+            <!-- Секція 2: Перевірка цілісності -->
+            <form action="/lab8/verify" method="post">
+                <input type="hidden" name="method" value="xor">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold">
+                            <i class="bi bi-shield-check me-2 text-warning"></i>Перевірка цілісності
+                        </span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Перевірка цілісності виконується шляхом повторного обчислення хешу для
+                            отриманого повідомлення та порівняння його з хешем оригіналу.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Оригінальне повідомлення</label>
+                                <textarea name="originalText" id="orig-xor"
+                                          class="form-control cipher-textarea"
+                                          placeholder="Текст, для якого рахуємо еталонний хеш..." rows="3"
+                                          th:text="${request != null and request.mode == 'verify' and request.key == 'xor' ? request.inputText : ''}"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Отримане повідомлення</label>
+                                <textarea name="suspectText" id="susp-xor"
+                                          class="form-control cipher-textarea"
+                                          placeholder="Текст, що міг бути змінений під час передачі..." rows="3"
+                                          th:text="${request != null and request.mode == 'verify' and request.key == 'xor' ? request.key2 : ''}"></textarea>
+                            </div>
+                        </div>
+                        <div class="row g-2 align-items-end mt-1">
+                            <div class="col-auto"><label class="form-label fw-medium">Блоків</label><input type="number" name="blocks" value="7" min="1" class="form-control cipher-key-input" style="width:90px;"></div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-shield-check me-1"></i>Перевірити цілісність
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- ════ ВКЛАДКА: Середніх квадратів ════ -->
+        <div id="panel-midsquare" class="method-panel d-none">
+
+            <!-- Секція 1: Обчислення хешу -->
+            <form action="/lab8/hash" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="method" value="midsquare">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">
+                            <i class="bi bi-calculator me-2 text-success"></i>Середніх квадратів — обчислення хешу
+                        </span>
+                        <label class="btn btn-sm btn-outline-secondary mb-0">
+                            <i class="bi bi-upload me-1"></i>Файл
+                            <input type="file" name="textFile" accept=".txt" class="d-none"
+                                   onchange="loadFileTo(this, 'input-midsquare')">
+                        </label>
+                    </div>
+                    <div class="card-body">
+                        <label class="form-label fw-medium">Вхідне повідомлення</label>
+                        <textarea name="inputText" id="input-midsquare"
+                                  class="form-control cipher-textarea mb-3"
+                                  placeholder="Введіть текст для хешування..." rows="4"
+                                  th:text="${request != null and request.mode == 'hash' and request.key == 'midsquare' ? request.inputText : ''}"></textarea>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-auto"><label class="form-label fw-medium">Блоків</label><input type="number" name="blocks" value="7" min="1" class="form-control cipher-key-input" style="width:90px;"></div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-hash me-1"></i>Обчислити хеш
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Секція 2: Перевірка цілісності -->
+            <form action="/lab8/verify" method="post">
+                <input type="hidden" name="method" value="midsquare">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold">
+                            <i class="bi bi-shield-check me-2 text-warning"></i>Перевірка цілісності
+                        </span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Перевірка цілісності виконується шляхом повторного обчислення хешу для
+                            отриманого повідомлення та порівняння його з хешем оригіналу.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Оригінальне повідомлення</label>
+                                <textarea name="originalText" id="orig-midsquare"
+                                          class="form-control cipher-textarea"
+                                          placeholder="Текст, для якого рахуємо еталонний хеш..." rows="3"
+                                          th:text="${request != null and request.mode == 'verify' and request.key == 'midsquare' ? request.inputText : ''}"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Отримане повідомлення</label>
+                                <textarea name="suspectText" id="susp-midsquare"
+                                          class="form-control cipher-textarea"
+                                          placeholder="Текст, що міг бути змінений під час передачі..." rows="3"
+                                          th:text="${request != null and request.mode == 'verify' and request.key == 'midsquare' ? request.key2 : ''}"></textarea>
+                            </div>
+                        </div>
+                        <div class="row g-2 align-items-end mt-1">
+                            <div class="col-auto"><label class="form-label fw-medium">Блоків</label><input type="number" name="blocks" value="7" min="1" class="form-control cipher-key-input" style="width:90px;"></div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-shield-check me-1"></i>Перевірити цілісність
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- ════ ВКЛАДКА: Модульне (ділення) ════ -->
+        <div id="panel-modular" class="method-panel d-none">
+
+            <!-- Секція 1: Обчислення хешу -->
+            <form action="/lab8/hash" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="method" value="modular">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">
+                            <i class="bi bi-percent me-2 text-success"></i>Модульне (ділення) — обчислення хешу
+                        </span>
+                        <label class="btn btn-sm btn-outline-secondary mb-0">
+                            <i class="bi bi-upload me-1"></i>Файл
+                            <input type="file" name="textFile" accept=".txt" class="d-none"
+                                   onchange="loadFileTo(this, 'input-modular')">
+                        </label>
+                    </div>
+                    <div class="card-body">
+                        <label class="form-label fw-medium">Вхідне повідомлення</label>
+                        <textarea name="inputText" id="input-modular"
+                                  class="form-control cipher-textarea mb-3"
+                                  placeholder="Введіть текст для хешування..." rows="4"
+                                  th:text="${request != null and request.mode == 'hash' and request.key == 'modular' ? request.inputText : ''}"></textarea>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-auto"><label class="form-label fw-medium">Блоків</label><input type="number" name="blocks" value="7" min="1" class="form-control cipher-key-input" style="width:90px;"></div><div class="col-auto"><label class="form-label fw-medium">Модуль m</label><input type="number" name="mod" value="29" min="2" class="form-control cipher-key-input" style="width:100px;"></div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-hash me-1"></i>Обчислити хеш
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Секція 2: Перевірка цілісності -->
+            <form action="/lab8/verify" method="post">
+                <input type="hidden" name="method" value="modular">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold">
+                            <i class="bi bi-shield-check me-2 text-warning"></i>Перевірка цілісності
+                        </span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Перевірка цілісності виконується шляхом повторного обчислення хешу для
+                            отриманого повідомлення та порівняння його з хешем оригіналу.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Оригінальне повідомлення</label>
+                                <textarea name="originalText" id="orig-modular"
+                                          class="form-control cipher-textarea"
+                                          placeholder="Текст, для якого рахуємо еталонний хеш..." rows="3"
+                                          th:text="${request != null and request.mode == 'verify' and request.key == 'modular' ? request.inputText : ''}"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Отримане повідомлення</label>
+                                <textarea name="suspectText" id="susp-modular"
+                                          class="form-control cipher-textarea"
+                                          placeholder="Текст, що міг бути змінений під час передачі..." rows="3"
+                                          th:text="${request != null and request.mode == 'verify' and request.key == 'modular' ? request.key2 : ''}"></textarea>
+                            </div>
+                        </div>
+                        <div class="row g-2 align-items-end mt-1">
+                            <div class="col-auto"><label class="form-label fw-medium">Блоків</label><input type="number" name="blocks" value="7" min="1" class="form-control cipher-key-input" style="width:90px;"></div><div class="col-auto"><label class="form-label fw-medium">Модуль m</label><input type="number" name="mod" value="29" min="2" class="form-control cipher-key-input" style="width:100px;"></div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-shield-check me-1"></i>Перевірити цілісність
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- ════ ВКЛАДКА: Перетворення системи числення ════ -->
+        <div id="panel-radix" class="method-panel d-none">
+
+            <!-- Секція 1: Обчислення хешу -->
+            <form action="/lab8/hash" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="method" value="radix">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">
+                            <i class="bi bi-arrow-left-right me-2 text-success"></i>Перетворення системи числення — обчислення хешу
+                        </span>
+                        <label class="btn btn-sm btn-outline-secondary mb-0">
+                            <i class="bi bi-upload me-1"></i>Файл
+                            <input type="file" name="textFile" accept=".txt" class="d-none"
+                                   onchange="loadFileTo(this, 'input-radix')">
+                        </label>
+                    </div>
+                    <div class="card-body">
+                        <label class="form-label fw-medium">Вхідне повідомлення</label>
+                        <textarea name="inputText" id="input-radix"
+                                  class="form-control cipher-textarea mb-3"
+                                  placeholder="Введіть текст для хешування..." rows="4"
+                                  th:text="${request != null and request.mode == 'hash' and request.key == 'radix' ? request.inputText : ''}"></textarea>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-auto"><label class="form-label fw-medium">Блоків</label><input type="number" name="blocks" value="7" min="1" class="form-control cipher-key-input" style="width:90px;"></div><div class="col-auto"><label class="form-label fw-medium">P</label><input type="number" name="p" value="2" min="2" class="form-control cipher-key-input" style="width:80px;"></div><div class="col-auto"><label class="form-label fw-medium">Q</label><input type="number" name="q" value="8" min="3" class="form-control cipher-key-input" style="width:80px;"></div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-hash me-1"></i>Обчислити хеш
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Секція 2: Перевірка цілісності -->
+            <form action="/lab8/verify" method="post">
+                <input type="hidden" name="method" value="radix">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold">
+                            <i class="bi bi-shield-check me-2 text-warning"></i>Перевірка цілісності
+                        </span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Перевірка цілісності виконується шляхом повторного обчислення хешу для
+                            отриманого повідомлення та порівняння його з хешем оригіналу.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Оригінальне повідомлення</label>
+                                <textarea name="originalText" id="orig-radix"
+                                          class="form-control cipher-textarea"
+                                          placeholder="Текст, для якого рахуємо еталонний хеш..." rows="3"
+                                          th:text="${request != null and request.mode == 'verify' and request.key == 'radix' ? request.inputText : ''}"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Отримане повідомлення</label>
+                                <textarea name="suspectText" id="susp-radix"
+                                          class="form-control cipher-textarea"
+                                          placeholder="Текст, що міг бути змінений під час передачі..." rows="3"
+                                          th:text="${request != null and request.mode == 'verify' and request.key == 'radix' ? request.key2 : ''}"></textarea>
+                            </div>
+                        </div>
+                        <div class="row g-2 align-items-end mt-1">
+                            <div class="col-auto"><label class="form-label fw-medium">Блоків</label><input type="number" name="blocks" value="7" min="1" class="form-control cipher-key-input" style="width:90px;"></div><div class="col-auto"><label class="form-label fw-medium">P</label><input type="number" name="p" value="2" min="2" class="form-control cipher-key-input" style="width:80px;"></div><div class="col-auto"><label class="form-label fw-medium">Q</label><input type="number" name="q" value="8" min="3" class="form-control cipher-key-input" style="width:80px;"></div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-shield-check me-1"></i>Перевірити цілісність
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- ════ ВКЛАДКА: Згортання ════ -->
+        <div id="panel-folding" class="method-panel d-none">
+
+            <!-- Секція 1: Обчислення хешу -->
+            <form action="/lab8/hash" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="method" value="folding">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">
+                            <i class="bi bi-layers me-2 text-success"></i>Згортання — обчислення хешу
+                        </span>
+                        <label class="btn btn-sm btn-outline-secondary mb-0">
+                            <i class="bi bi-upload me-1"></i>Файл
+                            <input type="file" name="textFile" accept=".txt" class="d-none"
+                                   onchange="loadFileTo(this, 'input-folding')">
+                        </label>
+                    </div>
+                    <div class="card-body">
+                        <label class="form-label fw-medium">Вхідне повідомлення</label>
+                        <textarea name="inputText" id="input-folding"
+                                  class="form-control cipher-textarea mb-3"
+                                  placeholder="Введіть текст для хешування..." rows="4"
+                                  th:text="${request != null and request.mode == 'hash' and request.key == 'folding' ? request.inputText : ''}"></textarea>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-auto"><label class="form-label fw-medium">Блоків</label><input type="number" name="blocks" value="7" min="1" class="form-control cipher-key-input" style="width:90px;"></div><div class="col-auto"><label class="form-label fw-medium">Розмір адреси</label><input type="number" name="addrSize" value="5" min="1" class="form-control cipher-key-input" style="width:110px;"></div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-hash me-1"></i>Обчислити хеш
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Секція 2: Перевірка цілісності -->
+            <form action="/lab8/verify" method="post">
+                <input type="hidden" name="method" value="folding">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold">
+                            <i class="bi bi-shield-check me-2 text-warning"></i>Перевірка цілісності
+                        </span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Перевірка цілісності виконується шляхом повторного обчислення хешу для
+                            отриманого повідомлення та порівняння його з хешем оригіналу.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Оригінальне повідомлення</label>
+                                <textarea name="originalText" id="orig-folding"
+                                          class="form-control cipher-textarea"
+                                          placeholder="Текст, для якого рахуємо еталонний хеш..." rows="3"
+                                          th:text="${request != null and request.mode == 'verify' and request.key == 'folding' ? request.inputText : ''}"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Отримане повідомлення</label>
+                                <textarea name="suspectText" id="susp-folding"
+                                          class="form-control cipher-textarea"
+                                          placeholder="Текст, що міг бути змінений під час передачі..." rows="3"
+                                          th:text="${request != null and request.mode == 'verify' and request.key == 'folding' ? request.key2 : ''}"></textarea>
+                            </div>
+                        </div>
+                        <div class="row g-2 align-items-end mt-1">
+                            <div class="col-auto"><label class="form-label fw-medium">Блоків</label><input type="number" name="blocks" value="7" min="1" class="form-control cipher-key-input" style="width:90px;"></div><div class="col-auto"><label class="form-label fw-medium">Розмір адреси</label><input type="number" name="addrSize" value="5" min="1" class="form-control cipher-key-input" style="width:110px;"></div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-shield-check me-1"></i>Перевірити цілісність
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- ══ РЕЗУЛЬТАТ ════════════════════════════════════════════════ -->
+        <div th:if="${result != null}" class="mt-4">
+            <div th:if="${!result.success}"
+                 class="alert alert-danger d-flex align-items-center gap-3">
                 <i class="bi bi-exclamation-triangle-fill fs-4"></i>
                 <span th:text="${result.errorMessage}"></span>
             </div>
-            <div th:if="${result.success}">
-                <div class="card border-0 shadow-sm" style="border-left:4px solid #10b981 !important;">
-                    <div class="card-header bg-transparent d-flex justify-content-between flex-wrap gap-2">
-                        <span class="fw-semibold text-success"><i class="bi bi-check-circle-fill me-2"></i>Результат</span>
-                        <button type="button" class="btn btn-sm btn-outline-success" onclick="copyResult()">
-                            <i class="bi bi-clipboard me-1"></i>Копіювати
-                        </button>
-                    </div>
-                    <div class="card-body">
-          <textarea id="resultText" class="form-control cipher-textarea cipher-result"
-                    rows="4" readonly th:text="${result.outputText}"></textarea>
+            <div th:if="${result.success}" class="row g-4">
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm result-card">
+                        <div class="card-header bg-transparent">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span class="fw-semibold text-success">
+                                    <i class="bi bi-check-circle-fill me-2"></i>Результат
+                                    <small class="text-muted fw-normal ms-2" th:text="${result.timestamp}"></small>
+                                </span>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="copyResult()">
+                                        <i class="bi bi-clipboard me-1"></i>Копіювати
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="downloadResultToFile()">
+                                        <i class="bi bi-download me-1"></i>Зберегти
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="text-muted small mb-1">Хеш / висновок:</div>
+                            <textarea id="resultText"
+                                      class="form-control cipher-textarea cipher-result font-monospace"
+                                      rows="3" readonly th:text="${result.outputText}"></textarea>
+                        </div>
                     </div>
                 </div>
-                <div class="card border-0 shadow-sm mt-3"
-                     th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
-                    <div class="card-header bg-transparent d-flex justify-content-between"
-                         data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
-                        <span class="fw-semibold"><i class="bi bi-list-ol me-2 text-info"></i>Покроковий розбір</span>
-                        <i class="bi bi-chevron-down"></i>
-                    </div>
-                    <div id="steps" class="collapse show">
-                        <div class="steps-container">
-                            <div th:each="step : ${result.steps}"
-                                 th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' : 'step-line'"
-                                 th:text="${step}"></div>
+                <div class="col-12" th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent d-flex justify-content-between align-items-center"
+                             data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
+                            <span class="fw-semibold">
+                                <i class="bi bi-list-ol me-2 text-info"></i>Покроковий розрахунок
+                            </span>
+                            <i class="bi bi-chevron-down"></i>
+                        </div>
+                        <div id="steps" class="collapse show">
+                            <div class="steps-container">
+                                <div th:each="step : ${result.steps}"
+                                     th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' :
+                                               (${step.startsWith('══')} ? 'step-line fw-bold' : 'step-line')"
+                                     th:text="${step}"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -169,17 +515,60 @@
     </main>
     <footer th:replace="~{layout :: footer}"></footer>
 </div>
+
 <div th:replace="~{layout :: scripts}"></div>
+
 <script>
-    function selectOp(op) {
-      document.getElementById('opEncrypt').checked = op === 'encrypt';
-      document.getElementById('opDecrypt').checked = op === 'decrypt';
-      document.getElementById('cardEncrypt').classList.toggle('selected', op === 'encrypt');
-      document.getElementById('cardDecrypt').classList.toggle('selected', op === 'decrypt');
+    'use strict';
+
+    const METHODS = ['xor','midsquare','modular','radix','folding'];
+
+    function setMethod(mid, btn) {
+        METHODS.forEach(m =>
+            document.getElementById('panel-' + m).classList.toggle('d-none', m !== mid));
+        document.querySelectorAll('#methodTab .nav-link').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        localStorage.setItem('lab8method', mid);
     }
+
+    function loadFileTo(fileInput, id) {
+        const file = fileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            document.getElementById(id).value = e.target.result;
+            showToast('Файл завантажено: ' + file.name, 'success');
+        };
+        reader.readAsText(file, 'UTF-8');
+    }
+
+    function copyResult() {
+        const el = document.getElementById('resultText');
+        if (!el?.value) { showToast('Немає результату', 'warning'); return; }
+        navigator.clipboard.writeText(el.value);
+        showToast('Скопійовано', 'success');
+    }
+
+    function downloadResultToFile() {
+        const el = document.getElementById('resultText');
+        if (!el?.value) { showToast('Немає результату', 'warning'); return; }
+        const blob = new Blob([el.value], {type: 'text/plain;charset=utf-8'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'lab8_hash_' + new Date().toISOString().slice(0,10) + '.txt';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        showToast('Збережено: ' + a.download, 'success');
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('cardEncrypt').classList.add('selected');
+        const serverMethod = /*[[${request != null ? request.key : ''}]]*/ '';
+        const mid = METHODS.includes(serverMethod) ? serverMethod
+                  : (localStorage.getItem('lab8method') || 'xor');
+        const btn = document.querySelector(`[onclick="setMethod('${mid}', this)"]`);
+        if (btn) setMethod(mid, btn);
+        else setMethod('xor', document.querySelector('#methodTab .nav-link'));
     });
 </script>
+
 </body>
 </html>

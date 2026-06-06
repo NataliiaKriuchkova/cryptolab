@@ -1,145 +1,298 @@
 <!DOCTYPE html>
 <html lang="uk" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('Хеш-функції')}"></head>
+<head th:replace="~{layout :: head('ЕЦП — Лаб. №9')}"></head>
 <body class="d-flex">
+
 <nav th:replace="~{layout :: sidebar(${activePage}, ${labs})}"></nav>
+
 <div id="main-content" class="flex-grow-1 d-flex flex-column">
-    <header th:replace="~{layout :: navbar('Лаб. №9 — Хеш-функції', ${activePage})}"></header>
+    <header th:replace="~{layout :: navbar('Лаб. №9 — Електронний цифровий підпис', ${activePage})}"></header>
+
     <main class="page-content flex-grow-1 p-4">
 
+        <!-- ══ Header ══════════════════════════════════════════════════ -->
         <div class="lab-header mb-4">
             <div class="d-flex align-items-center gap-3 flex-wrap">
-                <div class="lab-icon-wrap bg-success bg-opacity-10 text-success">
-                    <i class="bi bi-hash fs-3"></i>
+                <div class="lab-icon-wrap bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-pen-fill fs-3"></i>
                 </div>
                 <div>
                     <h1 class="h3 mb-0 fw-bold">Лабораторна робота №9</h1>
-                    <p class="text-muted mb-0">Хеш-функції · Метод контрольних сум · Метод середніх квадратів</p>
+                    <p class="text-muted mb-0">Хешування · Використання електронного підпису</p>
                 </div>
-                <span class="badge bg-success ms-auto fs-6 px-3 py-2">Варіант 6 · XOR · Остання+Передостання</span>
+                <span class="badge bg-info text-dark ms-auto fs-6 px-3 py-2">Варіант 6</span>
             </div>
         </div>
 
+        <!-- ══ Algorithm tabs ══════════════════════════════════════════ -->
         <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-transparent d-flex justify-content-between"
-                 data-bs-toggle="collapse" data-bs-target="#theory" style="cursor:pointer">
-                <span class="fw-semibold"><i class="bi bi-book me-2 text-success"></i>Теоретична довідка</span>
-                <i class="bi bi-chevron-down"></i>
-            </div>
-            <div id="theory" class="collapse show">
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="formula-box">
-                                <div class="formula-label">Метод середніх квадратів</div>
-                                <div class="formula-text">elem² → виділити цифри → об'єднати логічною функцією</div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="formula-box">
-                                <div class="formula-label">Варіант 6</div>
-                                <div class="formula-text">Остання та передостання цифри + XOR</div>
-                            </div>
-                        </div>
-                        <div class="col-12">
-                            <div class="table-responsive">
-                                <table class="table table-sm table-bordered mb-0" style="font-size:0.82rem;">
-                                    <thead class="table-light">
-                                    <tr>
-                                        <th>Елемент</th><th>elem²</th><th>Остання</th><th>Передостання</th><th>XOR</th>
-                                    </tr>
-                                    </thead>
-                                    <tbody>
-                                    <tr><td>54</td><td>2916</td><td>6</td><td>1</td><td>7</td></tr>
-                                    <tr><td>26</td><td>676</td><td>6</td><td>7</td><td>1</td></tr>
-                                    <tr><td>93</td><td>8649</td><td>9</td><td>4</td><td>13</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="card-body pb-0">
+                <ul class="nav nav-tabs" id="algTab">
+                    <li class="nav-item">
+                        <button class="nav-link" type="button" onclick="setAlg('rsa', this)">
+                            <i class="bi bi-shield-lock me-1 text-success"></i>ЕЦП за алгоритмом RSA
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" type="button" onclick="setAlg('elgamal', this)">
+                            <i class="bi bi-shield-lock-fill me-1 text-primary"></i>ЕЦП за алгоритмом Ель-Гамаля
+                        </button>
+                    </li>
+                </ul>
             </div>
         </div>
 
-        <form action="/lab9/process" method="post">
-            <div class="row g-4">
-                <div class="col-lg-8">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header bg-transparent">
-                            <span class="fw-semibold"><i class="bi bi-pencil-square me-2 text-primary"></i>Вхідне повідомлення</span>
-                        </div>
-                        <div class="card-body d-flex flex-column">
-            <textarea name="inputText" id="inputText" class="form-control cipher-textarea flex-grow-1"
-                      placeholder="Введіть текст для хешування..." rows="7"
-                      th:text="${request != null ? request.inputText : ''}"></textarea>
-                            <small class="text-muted mt-2" id="charCount">0 символів</small>
+        <!-- ══════════════════════════════════════════════════════════
+             RSA
+             ══════════════════════════════════════════════════════════ -->
+        <div id="panel-rsa" class="alg-panel d-none">
+
+            <!-- Формування RSA-підпису -->
+            <form action="/lab9/rsa-sign" method="post">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold">
+                            <i class="bi bi-pen me-2 text-success"></i>Формування підпису · s = m<sup>d</sup> mod n
+                        </span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            RSA (варіант 6): n = 145, e = 43. Пари (m, s) для перевірки:
+                            (46, 85), (16, 74), (129, 116). Закритий показник d обчислюється
+                            автоматично та показується в покроковому розборі.
                         </div>
                     </div>
-                </div>
-                <div class="col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header bg-transparent">
-                            <span class="fw-semibold"><i class="bi bi-sliders me-2 text-warning"></i>Налаштування</span>
-                        </div>
-                        <div class="card-body d-flex flex-column gap-3">
-                            <div>
-                                <label class="form-label fw-medium">Варіант алгоритму</label>
-                                <select name="variant" class="form-select">
-                                    <option value="last_second" selected>Варіант 6: Остання + Передостання (XOR)</option>
-                                    <option value="middle_right">Варіант 1: Середня + Права (AND)</option>
-                                    <option value="middle_left">Варіант 2: Середня + Ліва (OR)</option>
-                                </select>
+                    <div class="card-body">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">Хеш m</label>
+                                <input type="number" name="m" class="form-control cipher-key-input" placeholder="напр. 46">
                             </div>
-                            <div class="alert alert-success mb-0 py-2">
-                                <small>
-                                    <i class="bi bi-check-circle me-1"></i>
-                                    <strong>Варіант 6</strong> реалізований повністю
-                                </small>
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">Відкритий e</label>
+                                <input type="number" name="e" value="43" class="form-control cipher-key-input">
                             </div>
-                            <div class="mt-auto d-grid">
-                                <button type="submit" class="btn btn-success btn-lg">
-                                    <i class="bi bi-hash me-2"></i>Обчислити хеш
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">Модуль n</label>
+                                <input type="number" name="n" value="145" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-12 d-grid">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-pen me-1"></i>Обчислити d і підписати
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </form>
+            </form>
 
-        <div th:if="${result}" class="mt-4">
-            <div th:if="${!result.success}" class="alert alert-danger d-flex gap-3">
+            <!-- БЛОК 2 + 3: Перевірка RSA-підпису -->
+            <form action="/lab9/rsa-verify" method="post" id="rsaVerifyForm">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold">
+                            <i class="bi bi-patch-check me-2 text-warning"></i>Перевірка підпису · m = s<sup>e</sup> mod n
+                        </span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Перевірка обчислює m′ = s<sup>e</sup> mod n і порівнює з заявленим хешем m.
+                            Підпис справжній лише якщо m′ = m.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Блок 2: перевірка щойно створеного підпису -->
+                        <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Блок 2</span>
+                            <span class="fw-medium">Перевірка власного підпису</span>
+                            <button type="button" class="btn btn-sm btn-outline-success ms-auto"
+                                    onclick="fillFromCreatedSignature()">
+                                <i class="bi bi-arrow-down-circle me-1"></i>Перевірити щойно створений підпис
+                            </button>
+                        </div>
+
+                        <!-- Блок 3: пари з методички -->
+                        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                            <span class="badge bg-secondary-subtle text-secondary border">Блок 3</span>
+                            <span class="fw-medium">Пари з варіанта 6:</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    onclick="fillPair(46,85)">(46, 85)</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    onclick="fillPair(16,74)">(16, 74)</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    onclick="fillPair(129,116)">(129, 116)</button>
+                        </div>
+
+                        <hr class="my-3">
+
+                        <div class="row g-3 align-items-end">
+                            <div class="col-sm-3">
+                                <label class="form-label fw-medium">Хеш m</label>
+                                <input type="number" name="m" id="vM" class="form-control cipher-key-input" placeholder="напр. 46">
+                            </div>
+                            <div class="col-sm-3">
+                                <label class="form-label fw-medium">Підпис s</label>
+                                <input type="number" name="s" id="vS" class="form-control cipher-key-input" placeholder="напр. 85">
+                            </div>
+                            <div class="col-sm-3">
+                                <label class="form-label fw-medium">Відкритий e</label>
+                                <input type="number" name="e" id="vE" value="43" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-sm-3">
+                                <label class="form-label fw-medium">Модуль n</label>
+                                <input type="number" name="n" id="vN" value="145" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-12 d-grid">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-patch-check me-1"></i>Перевірити підпис
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════
+             ЕЛЬ-ГАМАЛЬ
+             ══════════════════════════════════════════════════════════ -->
+        <div id="panel-elgamal" class="alg-panel d-none">
+
+            <!-- Формування підпису Ель-Гамаля -->
+            <form action="/lab9/elgamal-sign" method="post">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold">
+                            <i class="bi bi-pen me-2 text-primary"></i>Формування підпису · (a, b)
+                        </span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            a = g<sup>k</sup> mod p; &nbsp; b = k<sup>−1</sup>·(m − x·a) mod (p−1).
+                            Відкритий ключ y = g<sup>x</sup> mod p обчислюється автоматично.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">Хеш m</label>
+                                <input type="number" name="m" value="11" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">Просте p</label>
+                                <input type="number" name="p" value="23" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">Корінь g</label>
+                                <input type="number" name="g" value="5" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-medium">Секретний x</label>
+                                <input type="number" name="x" value="19" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-medium">Випадкове k (gcd(k, p−1)=1)</label>
+                                <input type="number" name="k" value="5" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-12 d-grid">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-pen me-1"></i>Побудувати підпис
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Перевірка підпису Ель-Гамаля -->
+            <form action="/lab9/elgamal-verify" method="post">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold">
+                            <i class="bi bi-patch-check me-2 text-warning"></i>Перевірка підпису · y<sup>a</sup>·a<sup>b</sup> mod p = g<sup>m</sup> mod p
+                        </span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Підпис справжній, якщо ліва частина V1 = y<sup>a</sup>·a<sup>b</sup> mod p
+                            дорівнює правій V2 = g<sup>m</sup> mod p.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">Хеш m</label>
+                                <input type="number" name="m" value="11" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">a</label>
+                                <input type="number" name="a" class="form-control cipher-key-input" placeholder="з підпису">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">b</label>
+                                <input type="number" name="b" class="form-control cipher-key-input" placeholder="з підпису">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">Відкритий ключ y</label>
+                                <input type="number" name="y" class="form-control cipher-key-input" placeholder="g^x mod p">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">Просте p</label>
+                                <input type="number" name="p" value="23" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label fw-medium">Корінь g</label>
+                                <input type="number" name="g" value="5" class="form-control cipher-key-input">
+                            </div>
+                            <div class="col-12 d-grid">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-patch-check me-1"></i>Перевірити підпис
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- ══ РЕЗУЛЬТАТ ════════════════════════════════════════════════ -->
+        <div th:if="${result != null}" class="mt-4">
+            <div th:if="${!result.success}"
+                 class="alert alert-danger d-flex align-items-center gap-3">
                 <i class="bi bi-exclamation-triangle-fill fs-4"></i>
                 <span th:text="${result.errorMessage}"></span>
             </div>
-            <div th:if="${result.success}">
-                <div class="card border-0 shadow-sm" style="border-left:4px solid #10b981 !important;">
-                    <div class="card-header bg-transparent d-flex justify-content-between flex-wrap gap-2">
-          <span class="fw-semibold text-success">
-            <i class="bi bi-check-circle-fill me-2"></i>Хеш-значення
-          </span>
-                        <button type="button" class="btn btn-sm btn-outline-success" onclick="copyResult()">
-                            <i class="bi bi-clipboard me-1"></i>Копіювати
-                        </button>
-                    </div>
-                    <div class="card-body">
-          <textarea id="resultText" class="form-control cipher-textarea cipher-result"
-                    rows="3" readonly th:text="${result.outputText}"></textarea>
+            <div th:if="${result.success}" class="row g-4">
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm result-card">
+                        <div class="card-header bg-transparent">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span class="fw-semibold text-success">
+                                    <i class="bi bi-check-circle-fill me-2"></i>Результат
+                                    <small class="text-muted fw-normal ms-2" th:text="${result.timestamp}"></small>
+                                </span>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="copyResult()">
+                                        <i class="bi bi-clipboard me-1"></i>Копіювати
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <textarea id="resultText"
+                                      class="form-control cipher-textarea cipher-result font-monospace"
+                                      rows="3" readonly th:text="${result.outputText}"></textarea>
+                        </div>
                     </div>
                 </div>
-                <div class="card border-0 shadow-sm mt-3"
-                     th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
-                    <div class="card-header bg-transparent d-flex justify-content-between"
-                         data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
-                        <span class="fw-semibold"><i class="bi bi-list-ol me-2 text-info"></i>Покроковий розбір</span>
-                        <i class="bi bi-chevron-down"></i>
-                    </div>
-                    <div id="steps" class="collapse show">
-                        <div class="steps-container">
-                            <div th:each="step : ${result.steps}"
-                                 th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' : 'step-line'"
-                                 th:text="${step}"></div>
+                <div class="col-12" th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent d-flex justify-content-between align-items-center"
+                             data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
+                            <span class="fw-semibold">
+                                <i class="bi bi-list-ol me-2 text-info"></i>Покроковий розбір
+                            </span>
+                            <i class="bi bi-chevron-down"></i>
+                        </div>
+                        <div id="steps" class="collapse show">
+                            <div class="steps-container">
+                                <div th:each="step : ${result.steps}"
+                                     th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' :
+                                               (${step.startsWith('══')} ? 'step-line fw-bold' : 'step-line')"
+                                     th:text="${step}"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -149,12 +302,67 @@
     </main>
     <footer th:replace="~{layout :: footer}"></footer>
 </div>
+
 <div th:replace="~{layout :: scripts}"></div>
+
 <script>
+    'use strict';
+
+    function setAlg(alg, btn) {
+        ['rsa','elgamal'].forEach(a =>
+            document.getElementById('panel-' + a).classList.toggle('d-none', a !== alg));
+        document.querySelectorAll('#algTab .nav-link').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        localStorage.setItem('lab9alg', alg);
+    }
+
+    // Блок 3: підставити пару (m, s) з методички
+    function fillPair(m, s) {
+        document.getElementById('vM').value = m;
+        document.getElementById('vS').value = s;
+        document.getElementById('vE').value = 43;
+        document.getElementById('vN').value = 145;
+        document.getElementById('rsaVerifyForm').scrollIntoView({behavior:'smooth', block:'center'});
+    }
+
+    // Блок 2: підставити щойно створений підпис із тексту результату формування
+    function fillFromCreatedSignature() {
+        const el = document.getElementById('resultText');
+        const txt = el ? el.value : '';
+        // Парсимо рядки "Відкритий ключ: (e, n) = (43, 145)" та "Підпис: (m, s) = (46, 41)"
+        const pub  = txt.match(/\(e,\s*n\)\s*=\s*\((\d+),\s*(\d+)\)/);
+        const sign = txt.match(/\(m,\s*s\)\s*=\s*\((\d+),\s*(\d+)\)/);
+        if (!sign) {
+            showToast('Спочатку сформуйте підпис у Блоці 1', 'warning');
+            return;
+        }
+        document.getElementById('vM').value = sign[1];
+        document.getElementById('vS').value = sign[2];
+        if (pub) {
+            document.getElementById('vE').value = pub[1];
+            document.getElementById('vN').value = pub[2];
+        }
+        showToast('Підставлено створений підпис — натисніть «Перевірити підпис»', 'success');
+        document.getElementById('rsaVerifyForm').scrollIntoView({behavior:'smooth', block:'center'});
+    }
+
+    function copyResult() {
+        const el = document.getElementById('resultText');
+        if (!el?.value) { showToast('Немає результату', 'warning'); return; }
+        navigator.clipboard.writeText(el.value);
+        showToast('Скопійовано', 'success');
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
-      updateCharCount();
-      document.getElementById('inputText')?.addEventListener('input', updateCharCount);
+        const serverMode = /*[[${request != null ? request.mode : ''}]]*/ '';
+        const alg = serverMode.startsWith('elgamal') ? 'elgamal'
+                  : serverMode.startsWith('rsa')     ? 'rsa'
+                  : (localStorage.getItem('lab9alg') || 'rsa');
+        const btn = document.querySelector(`[onclick="setAlg('${alg}', this)"]`);
+        if (btn) setAlg(alg, btn);
+        else setAlg('rsa', document.querySelector('#algTab .nav-link'));
     });
 </script>
+
 </body>
 </html>

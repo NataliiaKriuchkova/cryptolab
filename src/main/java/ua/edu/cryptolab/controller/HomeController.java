@@ -20,17 +20,16 @@ public class HomeController {
 
     public static List<LabInfo> getLabList() {
         return List.of(
-                new LabInfo(1, "Шифри перестановки", "Блочна, вертикальна, подвійна", "/lab1", "bi-shuffle", "bg-primary"),
-                new LabInfo(2, "Шифри заміни", "Цезар, Хілла, Варіантні", "/lab2", "bi-arrow-right-circle", "bg-info"),
-                new LabInfo(3, "Шифри гамування", "XOR, Інверсний генератор", "/lab3", "bi-wave-square", "bg-danger"),
-                new LabInfo(4, "Симетричне шифрування", "РСЛЗЗ (LFSR), шифри гамування", "/lab4", "bi-cpu", "bg-warning"),
-                new LabInfo(5, "RSA", "Асиметричне шифрування з відкритими ключами", "/lab5", "bi-wave-square", "bg-success"),
-                new LabInfo(6, "РСЛЗЗ (LFSR)", "Регістр зсуву з зворотним зв'язком", "/lab6", "bi-cpu", "bg-secondary"),
-                new LabInfo(7, "RSA", "Асиметричне шифрування", "/lab7", "bi-key", "bg-danger"),
-                new LabInfo(8, "Ель-Гамаль", "Шифрування та ЕЦП", "/lab8", "bi-shield-lock", "bg-info"),
-                new LabInfo(9, "Хеш-функції", "Метод середніх квадратів, XOR", "/lab9", "bi-hash", "bg-success"),
-                new LabInfo(10, "Цифровий підпис", "ElGamal підпис, DSA", "/lab10", "bi-pen", "bg-warning"),
-                new LabInfo(11, "Криптоаналіз", "Частотний аналіз, brute-force", "/lab11", "bi-search", "bg-danger")
+                new LabInfo(1, "Шифри перестановки", "Симетричне шифрування", "/lab1", "bi-shuffle", "bg-primary"),
+                new LabInfo(2, "Шифри заміни", "Симетричне шифрування", "/lab2", "bi-arrow-right-circle", "bg-info"),
+                new LabInfo(3, "Шифри гамування", "Генератори псевдовипадкових послідовностей", "/lab3", "bi-wave-square", "bg-danger"),
+                new LabInfo(4, "РСЛЗЗ (LFSR)", "Шифри гамування. Частина 2", "/lab4", "bi-cpu", "bg-warning"),
+                new LabInfo(5, "RSA", "Асиметричне шифрування з відкритими ключами", "/lab5", "bi-key", "bg-success"),
+                new LabInfo(6, "Ранець (Merkle–Hellman)", "Асиметричне шифрування", "/lab6", "bi-box", "bg-secondary"),
+                new LabInfo(7, "Ель-Гамаль", "Асиметричне шифрування", "/lab7", "bi-shield-lock", "bg-danger"),
+                new LabInfo(8, "Хешування", "Створення та аналіз хеш-функцій", "/lab8", "bi-hash", "bg-info"),
+                new LabInfo(9, "Електронний підпис", "Хешування та ЕЦП", "/lab9", "bi-pen", "bg-success"),
+                new LabInfo(10, "Криптоаналіз", "Основи криптоаналізу", "/lab10", "bi-search", "bg-warning")
         );
     }
 }
