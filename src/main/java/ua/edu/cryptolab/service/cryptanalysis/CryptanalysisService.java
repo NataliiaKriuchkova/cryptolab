@@ -216,76 +216,145 @@ public class CryptanalysisService {
     // РОЗДІЛ 2 — ПРОСТЕ ПЕРЕСУВАННЯ (перестановка літер слова)
     // ════════════════════════════════════════════════════════════════
 
-    /** Шифрує кожне слово окремо заданою перестановкою (1-based масив позицій). */
+    /**
+     * Генерує тестове повідомлення для варіанту 6 (6 слів розмірів 3,4,5,4,3,2).
+     * Використовує вбудований набір українських слів потрібної довжини.
+     */
+    public String generateTestMessageVariant6() {
+        // Словник для кожної довжини (українські слова)
+        String[][] wordsByLength = {
+                {},  // індекс 0 (не використовується)
+                {},  // індекс 1 (не потрібні)
+                // довжина 2 (справжні українські двобуквені слова)
+                {"МИ", "ТИ", "ВИ", "НА", "ДО", "ЗА", "УЖ", "ВІД", "БИ", "СИ"},
+                // довжина 3
+                {"ТОП", "МОР", "ВІД", "ТУТ", "САД", "ГАС", "КІМ", "БІГ", "ДІМ", "РІБ"},
+                // довжина 4
+                {"МОРЕ", "ВОДА", "БІЛЯ", "КВІТ", "ЛІСТ", "СНІГ", "ТИСА", "КОЗА", "ЛИСА", "ОБІД"},
+                // довжина 5
+                {"КНИГА", "СТІНА", "ВІТЕР", "ЧИСЛО", "ВИДНО", "ЛЮДНА", "СИНІЙ", "РІДКО", "ЦУКЕР", "ЯМКА"},
+        };
+
+        java.util.Random rand = new java.util.Random();
+        StringBuilder msg = new StringBuilder();
+
+        int[] lengths = {3, 4, 5, 4, 3, 2};
+        for (int len : lengths) {
+            String word = wordsByLength[len][rand.nextInt(wordsByLength[len].length)];
+            msg.append(word);
+            msg.append(" ");
+        }
+
+        return msg.toString().trim();
+    }
     public CipherResult transpositionEncrypt(String text, String permStr) {
         if (text == null || text.isBlank())
-            return CipherResult.error("Введіть текст (слова через пробіл)");
-
-        List<String> steps = new ArrayList<>();
-        steps.add("══ ШИФР ПРОСТОГО ПЕРЕСУВАННЯ (перестановка літер у словах) ══");
-        steps.add("Варіант 6: 6 слів розмірів 3, 4, 5, 4, 3, 2. Кожне слово — окремо.");
-        steps.add("─".repeat(70));
+            return CipherResult.error("Введіть текст (6 слів українською мовою)");
 
         String[] words = text.trim().toUpperCase().split("\\s+");
+
+        // Валідація: рівно 6 слів
+        if (words.length != 6)
+            return CipherResult.error(String.format(
+                    "Помилка: потрібно рівно 6 слів, а введено %d", words.length));
+
+        // Валідація: довжини точно 3, 4, 5, 4, 3, 2
+        int[] expectedLengths = {3, 4, 5, 4, 3, 2};
+        for (int i = 0; i < 6; i++) {
+            if (words[i].length() != expectedLengths[i])
+                return CipherResult.error(String.format(
+                        "Помилка: слово %d має довжину %d, а потрібно %d\n" +
+                                "Вимоги варіанту 6: 3, 4, 5, 4, 3, 2",
+                        i + 1, words[i].length(), expectedLengths[i]));
+        }
+
+        List<String> steps = new ArrayList<>();
+        steps.add("══ ШИФР ПРОСТОГО ПЕРЕСУВАННЯ (варіант 6: 3,4,5,4,3,2) ══");
+        steps.add("─".repeat(70));
+
         List<String> out = new ArrayList<>();
-        for (String w : words) {
+        for (int i = 0; i < words.length; i++) {
+            String w = words[i];
             int[] perm = parsePermForLength(permStr, w.length());
             StringBuilder enc = new StringBuilder();
             for (int p : perm) enc.append(w.charAt(p - 1));
             out.add(enc.toString());
-            steps.add(String.format("  %-10s (перестановка %s) → %s",
-                    w, Arrays.toString(perm), enc));
+            steps.add(String.format("  Слово %d (%d букв):  %-10s (перестановка %s) → %s",
+                    i + 1, w.length(), w, Arrays.toString(perm), enc));
         }
         steps.add("─".repeat(70));
         String cipher = String.join(" ", out);
         steps.add("Шифротекст: " + cipher);
+
         return CipherResult.success(cipher, steps);
     }
 
     /**
-     * Криптоаналіз пересування: для кожного слова перебирає всі перестановки літер,
-     * відбирає варіанти зі словника (або показує перші кілька осмислених).
-     * dictionary — список валідних слів через кому (необов'язково).
+     * Криптоаналіз пересування: для кожного слова генерує ВСІ перестановки без словника.
+     * Показує до 20 варіантів на слово, вимірює час для всіх перестановок.
+     * Демонструє пункти 2 і 3 методички: перебір перестановок та час розшифрування.
      */
-    public CipherResult transpositionAnalyze(String cipher, String dictionary) {
+    public CipherResult transpositionAnalyze(String cipher, String ignored) {
         if (cipher == null || cipher.isBlank())
             return CipherResult.error("Введіть шифротекст для аналізу");
 
-        List<String> steps = new ArrayList<>();
-        steps.add("══ КРИПТОАНАЛІЗ ПЕРЕСУВАННЯ (перебір перестановок) ══");
+        String[] words = cipher.trim().toUpperCase().split("\\s+");
 
-        Set<String> dict = new HashSet<>();
-        if (dictionary != null && !dictionary.isBlank())
-            for (String w : dictionary.trim().toUpperCase().split("[;,\\s]+"))
-                if (!w.isBlank()) dict.add(w);
+        List<String> steps = new ArrayList<>();
+        steps.add("══ КРИПТОАНАЛІЗ ПЕРЕСУВАННЯ (перебір усіх перестановок) ══");
+        steps.add("─".repeat(82));
 
         long startNs = System.nanoTime();
-        String[] words = cipher.trim().toUpperCase().split("\\s+");
-        List<String> recovered = new ArrayList<>();
         long totalPerms = 0;
 
-        for (String w : words) {
-            List<String> perms = allPermutations(w);
-            totalPerms += perms.size();
-            String best = null;
-            if (!dict.isEmpty()) {
-                for (String p : perms) if (dict.contains(p)) { best = p; break; }
-            }
-            recovered.add(best != null ? best : w + "(?)");
-            steps.add(String.format("  %-10s → %d перестановок%s",
-                    w, perms.size(),
-                    best != null ? ", знайдено словникове: " + best : " (немає у словнику)"));
+        for (int wordIdx = 0; wordIdx < words.length; wordIdx++) {
+            String w = words[wordIdx];
+
+            long wordStartNs = System.nanoTime();
+            List<String> allPerms = allPermutations(w);
+
+            // Видаляємо дублікати зі збереженням порядку
+            List<String> uniquePerms = new ArrayList<>(new LinkedHashSet<>(allPerms));
+
+            long wordElapsedNs = System.nanoTime() - wordStartNs;
+            double wordTimeMs = wordElapsedNs / 1_000_000.0;
+
+            int totalPermsForWord = allPerms.size();
+            int uniqueCount = uniquePerms.size();
+            totalPerms += uniqueCount;
+
+            steps.add(String.format("Слово %d: '%s' (довжина %d)", wordIdx + 1, w, w.length()));
+
+            // Показати інформацію про теоретичні та унікальні перестановки
+            if (totalPermsForWord != uniqueCount)
+                steps.add(String.format("  Теоретично: %d! = %d  |  Унікальних перестановок: %d  |  Час аналізу: %.3f мс",
+                        w.length(), totalPermsForWord, uniqueCount, wordTimeMs));
+            else
+                steps.add(String.format("  Унікальних перестановок: %d  |  Час аналізу: %.3f мс",
+                        uniqueCount, wordTimeMs));
+
+            int displayCount = Math.min(20, uniquePerms.size());
+            if (uniquePerms.size() > 20)
+                steps.add(String.format("  Показано перші %d варіантів з %d:", displayCount, uniquePerms.size()));
+            else
+                steps.add(String.format("  Всі %d варіантів:", displayCount));
+
+            for (int i = 0; i < displayCount; i++)
+                steps.add(String.format("    %2d. %s", i + 1, uniquePerms.get(i)));
+
+            steps.add("");  // чистий рядок для читаності
         }
-        long elapsedNs = System.nanoTime() - startNs;
 
-        steps.add("─".repeat(70));
-        steps.add("Усього перевірено перестановок: " + totalPerms);
-        steps.add("Час розшифрування: " + (elapsedNs / 1_000_000.0) + " мс");
-        steps.add("─".repeat(70));
-        String result = String.join(" ", recovered);
-        steps.add("Відновлений текст: " + result);
+        long totalElapsedNs = System.nanoTime() - startNs;
+        double totalTimeMs = totalElapsedNs / 1_000_000.0;
 
-        return CipherResult.success(result, steps);
+        steps.add("─".repeat(82));
+        steps.add(String.format("ЗАГАЛЬНОГО РЕЗУЛЬТАТУ:"));
+        steps.add(String.format("  Усього унікальних перестановок: %d", totalPerms));
+        steps.add(String.format("  Сумарний час аналізу: %.3f мс", totalTimeMs));
+        steps.add("─".repeat(82));
+
+        return CipherResult.success("Аналіз завершений", steps);
     }
 
     // ════════════════════════════════════════════════════════════════

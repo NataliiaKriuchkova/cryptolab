@@ -56,6 +56,19 @@ public class Lab10Controller extends BaseLabController {
     }
 
     // ── Розділ 2: просте пересування ─────────────────────────────────
+    @PostMapping("/trans-gen-test")
+    public String transGenTest(Model model) {
+        String testMsg = service.generateTestMessageVariant6();
+        CipherRequest req = new CipherRequest();
+        req.setInputText(testMsg);
+        req.setKey("trans");
+        req.setMode("gen-test");
+        req.setOperation("gen-test");
+        populateModel(model, "lab10", req, CipherResult.success(testMsg,
+                java.util.Arrays.asList("Генеровано тестове повідомлення для варіанту 6")));
+        return "lab10/index";
+    }
+
     @PostMapping("/trans-encrypt")
     public String transEncrypt(@RequestParam(defaultValue = "") String inputText,
                                @RequestParam(defaultValue = "") String perm,
@@ -67,9 +80,8 @@ public class Lab10Controller extends BaseLabController {
 
     @PostMapping("/trans-analyze")
     public String transAnalyze(@RequestParam(defaultValue = "") String inputText,
-                               @RequestParam(defaultValue = "") String dictionary,
                                Model model) {
-        CipherResult r = service.transpositionAnalyze(inputText, dictionary);
+        CipherResult r = service.transpositionAnalyze(inputText, "");
         populateModel(model, "lab10", req("trans", "analyze", inputText), r);
         return "lab10/index";
     }

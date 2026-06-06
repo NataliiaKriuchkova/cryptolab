@@ -111,21 +111,40 @@
         </div>
 
         <!-- ════ РОЗДІЛ 2: ПРОСТЕ ПЕРЕСУВАННЯ ════ -->
+        <!-- Вставити цей блок у місце секції 2 в lab10/index.html -->
         <div id="panel-trans" class="sec-panel d-none">
-            <form action="/lab10/trans-encrypt" method="post">
+
+            <!-- Генератор тестового повідомлення -->
+            <form action="/lab10/trans-gen-test" method="post">
                 <div class="card border-0 shadow-sm mb-4">
                     <div class="card-header bg-transparent">
-                        <span class="fw-semibold"><i class="bi bi-lock me-2 text-primary"></i>Шифрування пересуванням</span>
+                        <span class="fw-semibold"><i class="bi bi-dice-6 me-2 text-success"></i>Генеріяти тестове повідомлення</span>
                         <div class="text-muted mt-1" style="font-size:12px;">
-                            Варіант 6: 6 слів розмірів 3, 4, 5, 4, 3, 2. Кожне слово шифрується перестановкою своїх літер.
-                            Перестановка (напр. для 4 літер: <code>2 4 1 3</code>) — або лишіть порожнім для реверсу.
+                            Варіант 6: автоматично генерує 6 українських слів розмірів 3, 4, 5, 4, 3, 2.
                         </div>
                     </div>
                     <div class="card-body">
-                        <textarea name="inputText" class="form-control cipher-textarea mb-2" rows="3"
-                                  placeholder="Слова через пробіл, напр.: МОР МОРЕ МОРЕВ МОРЕ МОР МО"></textarea>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success"><i class="bi bi-dice-6 me-1"></i>🎲 Згенерувати тестове повідомлення</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Шифрування -->
+            <form action="/lab10/trans-encrypt" method="post">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold"><i class="bi bi-lock me-2 text-info"></i>Шифрування простим пересуванням</span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Варіант 6: 6 слів розмірів 3, 4, 5, 4, 3, 2. Кожне слово — окремо за довільною перестановкою.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                <textarea name="inputText" class="form-control cipher-textarea mb-2" rows="2"
+                          placeholder="6 українських слів (розміри 3, 4, 5, 4, 3, 2), напр.: ТОП МОРЕ КНИГА ВОДА ДІМ МИ"></textarea>
                         <input type="text" name="perm" class="form-control cipher-key-input mb-3"
-                               placeholder="Перестановка (необов'язково), напр.: 2 4 1 3">
+                               placeholder="Перестановка (необов'язково), напр.: для 3-літер слова: 2 1 3">
                         <div class="d-grid">
                             <button type="submit" class="btn btn-primary"><i class="bi bi-lock me-1"></i>Зашифрувати</button>
                         </div>
@@ -133,26 +152,25 @@
                 </div>
             </form>
 
+            <!-- Криптоаналіз -->
             <form action="/lab10/trans-analyze" method="post">
                 <div class="card border-0 shadow-sm">
                     <div class="card-header bg-transparent">
-                        <span class="fw-semibold"><i class="bi bi-search me-2 text-info"></i>Криптоаналіз (перебір перестановок)</span>
+                        <span class="fw-semibold"><i class="bi bi-search me-2 text-info"></i>Криптоаналіз (генерація всіх перестановок)</span>
                         <div class="text-muted mt-1" style="font-size:12px;">
-                            Перебирає всі перестановки літер кожного слова й шукає словникові. Час розшифрування — у розборі (завдання *).
-                            Словник: валідні слова через кому.
+                            Генерує та аналізує ВСІ можливі перестановки для кожного слова. Показує до 20 варіантів на слово, вимірює час розшифрування. Вимоги методички пункти 2–3.
                         </div>
                     </div>
                     <div class="card-body">
-                        <textarea name="inputText" class="form-control cipher-textarea mb-2 font-monospace" rows="3"
-                                  placeholder="Шифротекст (слова через пробіл)"></textarea>
-                        <input type="text" name="dictionary" class="form-control cipher-key-input mb-3"
-                               placeholder="Словник, напр.: МОР, МОРЕ, СЕРГІЙ">
+                <textarea name="inputText" class="form-control cipher-textarea mb-3 font-monospace" rows="2"
+                          placeholder="Шифротекст (6 слів через пробіл)"></textarea>
                         <div class="d-grid">
-                            <button type="submit" class="btn btn-info text-white"><i class="bi bi-search me-1"></i>Розшифрувати перебором</button>
+                            <button type="submit" class="btn btn-info text-white"><i class="bi bi-search me-1"></i>Аналізувати (генерація всіх перестановок)</button>
                         </div>
                     </div>
                 </div>
             </form>
+
         </div>
 
         <!-- ════ РОЗДІЛ 3: ТАБЛИЧНЕ ПЕРЕСУВАННЯ ════ -->
