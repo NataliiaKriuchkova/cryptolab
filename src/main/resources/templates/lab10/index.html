@@ -1,183 +1,273 @@
 <!DOCTYPE html>
 <html lang="uk" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('Цифровий підпис')}"></head>
+<head th:replace="~{layout :: head('Криптоаналіз — Лаб. №10')}"></head>
 <body class="d-flex">
+
 <nav th:replace="~{layout :: sidebar(${activePage}, ${labs})}"></nav>
+
 <div id="main-content" class="flex-grow-1 d-flex flex-column">
-    <header th:replace="~{layout :: navbar('Лаб. №10 — Цифровий підпис', ${activePage})}"></header>
+    <header th:replace="~{layout :: navbar('Лаб. №10 — Основи криптоаналізу', ${activePage})}"></header>
+
     <main class="page-content flex-grow-1 p-4">
 
         <div class="lab-header mb-4">
             <div class="d-flex align-items-center gap-3 flex-wrap">
-                <div class="lab-icon-wrap bg-warning bg-opacity-10 text-warning">
-                    <i class="bi bi-pen fs-3"></i>
+                <div class="lab-icon-wrap bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-search fs-3"></i>
                 </div>
                 <div>
                     <h1 class="h3 mb-0 fw-bold">Лабораторна робота №10</h1>
-                    <p class="text-muted mb-0">Електронний цифровий підпис · Схема Ель-Гамаля</p>
+                    <p class="text-muted mb-0">Основи криптоаналізу</p>
                 </div>
-                <span class="badge bg-warning text-dark ms-auto fs-6 px-3 py-2">Варіант 6</span>
+                <span class="badge bg-info text-dark ms-auto fs-6 px-3 py-2">Варіант 6</span>
             </div>
         </div>
 
+        <!-- Розділи -->
         <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-transparent d-flex justify-content-between"
-                 data-bs-toggle="collapse" data-bs-target="#theory" style="cursor:pointer">
-                <span class="fw-semibold"><i class="bi bi-book me-2 text-warning"></i>Теоретична довідка</span>
-                <i class="bi bi-chevron-down"></i>
+            <div class="card-body pb-0">
+                <ul class="nav nav-tabs flex-wrap" id="secTab">
+                    <li class="nav-item">
+                        <button class="nav-link" type="button" onclick="setSec('sub', this)">
+                            <i class="bi bi-123 me-1 text-success"></i>1. Проста заміна
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" type="button" onclick="setSec('trans', this)">
+                            <i class="bi bi-shuffle me-1 text-primary"></i>2. Просте пересування
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" type="button" onclick="setSec('table', this)">
+                            <i class="bi bi-grid-3x3 me-1 text-warning"></i>3. Табличне пересування
+                        </button>
+                    </li>
+                </ul>
             </div>
-            <div id="theory" class="collapse show">
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <div class="formula-box">
-                                <div class="formula-label">Генерація ключів</div>
-                                <div class="formula-text">y = gˣ mod p<br>Відкр: (p, g, y)<br>Закр: x</div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="formula-box">
-                                <div class="formula-label">Підписання</div>
-                                <div class="formula-text">a = gᵏ mod p<br>b = (m−xa)k⁻¹ mod(p−1)</div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="formula-box">
-                                <div class="formula-label">Перевірка</div>
-                                <div class="formula-text">yᵃ·aᵇ ≡ gᵐ (mod p)</div>
-                            </div>
-                        </div>
+        </div>
+
+        <!-- ════ РОЗДІЛ 1: ПРОСТА ЗАМІНА ════ -->
+        <div id="panel-sub" class="sec-panel d-none">
+            <form action="/lab10/sub-encrypt" method="post" enctype="multipart/form-data">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold"><i class="bi bi-lock me-2 text-success"></i>Шифрування простою заміною</span>
+                        <label class="btn btn-sm btn-outline-secondary mb-0">
+                            <i class="bi bi-upload me-1"></i>Файл
+                            <input type="file" name="textFile" accept=".txt" class="d-none" onchange="loadFileTo(this,'subInput')">
+                        </label>
                     </div>
-                    <div class="alert alert-warning mt-3 mb-0">
-                        <i class="bi bi-tools me-2"></i>
-                        <strong>Статус:</strong> Реалізація ЕЦП Ель-Гамаль в процесі розробки.
+                    <div class="card-body">
+                        <div class="text-muted mb-2" style="font-size:12px;">
+                            Варіант 6: англійський текст → двозначні числа (a→10, b→11, …, z→35).
+                            Кожна літера замінюється фіксованим двозначним кодом. Аналізатор використовує
+                            частоти англійських літер.
+                        </div>
+                        <textarea name="inputText" id="subInput" class="form-control cipher-textarea mb-3" rows="5"
+                                  placeholder="English text (at least 10 lines)..."
+                                  th:text="${request != null and request.key == 'sub' ? request.inputText : ''}"></textarea>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success"><i class="bi bi-lock me-1"></i>Зашифрувати</button>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </form>
+
+            <form action="/lab10/sub-analyze" method="post">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold"><i class="bi bi-search me-2 text-info"></i>Частотний криптоаналіз</span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Аналізатор автоматично ранжує коди за частотою появи і зіставляє з еталонними
+                            частотами англійських літер, відновлюючи текст.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <textarea name="inputText" class="form-control cipher-textarea mb-3 font-monospace" rows="4"
+                                  placeholder="Шифротекст (коди через пробіл, / — пробіл)"></textarea>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-info text-white"><i class="bi bi-search me-1"></i>Розшифрувати частотним аналізом</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <form action="/lab10/freq-error" method="post">
+                <input type="hidden" name="lang" value="eng">
+                <input type="hidden" name="section" value="sub">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold"><i class="bi bi-graph-up me-2 text-danger"></i>Похибка частот (завдання *)</span>
+                    </div>
+                    <div class="card-body">
+                        <textarea name="inputText" class="form-control cipher-textarea mb-2" rows="3"
+                                  placeholder="Англійський текст для оцінки похибки частот"></textarea>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-graph-up me-1"></i>Обчислити похибку (MAE, RMSE)</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
         </div>
 
-        <ul class="nav nav-tabs mb-0" id="dsaTabs">
-            <li class="nav-item">
-                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabSign">
-                    <i class="bi bi-pen me-1"></i>Підписати
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabVerify">
-                    <i class="bi bi-check-circle me-1"></i>Перевірити
-                </button>
-            </li>
-        </ul>
+        <!-- ════ РОЗДІЛ 2: ПРОСТЕ ПЕРЕСУВАННЯ ════ -->
+        <div id="panel-trans" class="sec-panel d-none">
+            <form action="/lab10/trans-encrypt" method="post">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold"><i class="bi bi-lock me-2 text-primary"></i>Шифрування пересуванням</span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Варіант 6: 6 слів розмірів 3, 4, 5, 4, 3, 2. Кожне слово шифрується перестановкою своїх літер.
+                            Перестановка (напр. для 4 літер: <code>2 4 1 3</code>) — або лишіть порожнім для реверсу.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <textarea name="inputText" class="form-control cipher-textarea mb-2" rows="3"
+                                  placeholder="Слова через пробіл, напр.: МОР МОРЕ МОРЕВ МОРЕ МОР МО"></textarea>
+                        <input type="text" name="perm" class="form-control cipher-key-input mb-3"
+                               placeholder="Перестановка (необов'язково), напр.: 2 4 1 3">
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-lock me-1"></i>Зашифрувати</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
 
-        <div class="tab-content">
-            <!-- Sign tab -->
-            <div class="tab-pane fade show active" id="tabSign">
-                <form action="/lab10/sign" method="post">
-                    <div class="card border-0 shadow-sm" style="border-radius:0 0 14px 14px !important;">
-                        <div class="card-body">
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-medium">Повідомлення (хеш m)</label>
-                                    <input type="text" name="message" class="form-control cipher-key-input"
-                                           placeholder="Ціле число m" value="10">
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label fw-medium">Просте p</label>
-                                    <input type="number" name="p" class="form-control cipher-key-input" placeholder="23" value="23">
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label fw-medium">Корінь g</label>
-                                    <input type="number" name="g" class="form-control cipher-key-input" placeholder="5" value="5">
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label fw-medium">Приватний x</label>
-                                    <input type="number" name="x" class="form-control cipher-key-input" placeholder="4" value="4">
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label fw-medium">Сесійний k</label>
-                                    <input type="number" name="k" class="form-control cipher-key-input" placeholder="6" value="6">
-                                    <div class="form-text">НСД(k, p-1) = 1</div>
-                                </div>
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-warning text-dark">
-                                        <i class="bi bi-pen me-2"></i>Підписати
-                                    </button>
-                                </div>
+            <form action="/lab10/trans-analyze" method="post">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold"><i class="bi bi-search me-2 text-info"></i>Криптоаналіз (перебір перестановок)</span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Перебирає всі перестановки літер кожного слова й шукає словникові. Час розшифрування — у розборі (завдання *).
+                            Словник: валідні слова через кому.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <textarea name="inputText" class="form-control cipher-textarea mb-2 font-monospace" rows="3"
+                                  placeholder="Шифротекст (слова через пробіл)"></textarea>
+                        <input type="text" name="dictionary" class="form-control cipher-key-input mb-3"
+                               placeholder="Словник, напр.: МОР, МОРЕ, СЕРГІЙ">
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-info text-white"><i class="bi bi-search me-1"></i>Розшифрувати перебором</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- ════ РОЗДІЛ 3: ТАБЛИЧНЕ ПЕРЕСУВАННЯ ════ -->
+        <div id="panel-table" class="sec-panel d-none">
+            <form action="/lab10/table-encrypt" method="post">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold"><i class="bi bi-lock me-2 text-warning"></i>Шифрування табличним пересуванням</span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Варіант 6: таблиця 7 стовпців (вертикальна перестановка). Текст вписується по рядках,
+                            виписується по стовпцях у порядку ключа. Аналіз — за частотами біграм укр. мови.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <textarea name="inputText" class="form-control cipher-textarea mb-2" rows="3"
+                                  placeholder="Український текст для шифрування"></textarea>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-auto">
+                                <label class="form-label fw-medium">Стовпців</label>
+                                <input type="number" name="cols" value="7" class="form-control cipher-key-input" style="width:90px;">
+                            </div>
+                            <div class="col">
+                                <label class="form-label fw-medium">Порядок стовпців (ключ)</label>
+                                <input type="text" name="order" class="form-control cipher-key-input" placeholder="напр.: 2 6 3 4 5 1 7">
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-warning"><i class="bi bi-lock me-1"></i>Зашифрувати</button>
                             </div>
                         </div>
                     </div>
-                </form>
-            </div>
+                </div>
+            </form>
 
-            <!-- Verify tab -->
-            <div class="tab-pane fade" id="tabVerify">
-                <form action="/lab10/verify" method="post">
-                    <div class="card border-0 shadow-sm" style="border-radius:0 0 14px 14px !important;">
-                        <div class="card-body">
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-medium">Повідомлення m</label>
-                                    <input type="text" name="message" class="form-control" placeholder="10">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-medium">Підпис (a, b)</label>
-                                    <input type="text" name="signature" class="form-control"
-                                           placeholder="2,13" th:value="${request != null ? request.key : ''}">
-                                    <div class="form-text">Формат: a,b</div>
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label fw-medium">p</label>
-                                    <input type="number" name="p" class="form-control" placeholder="23" value="23">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label fw-medium">g</label>
-                                    <input type="number" name="g" class="form-control" placeholder="5" value="5">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label fw-medium">Відкритий ключ y</label>
-                                    <input type="number" name="y" class="form-control" placeholder="8">
-                                </div>
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-success">
-                                        <i class="bi bi-check-circle me-2"></i>Перевірити підпис
-                                    </button>
-                                </div>
+            <form action="/lab10/table-analyze" method="post">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold"><i class="bi bi-search me-2 text-info"></i>Криптоаналіз (за біграмами)</span>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            Перебирає всі порядки стовпців і обирає найправдоподібніший за частотами біграм укр. мови.
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <textarea name="inputText" class="form-control cipher-textarea mb-2 font-monospace" rows="3"
+                                  placeholder="Шифротекст (довжина має бути кратна кількості стовпців)"></textarea>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-auto">
+                                <label class="form-label fw-medium">Стовпців</label>
+                                <input type="number" name="cols" value="7" class="form-control cipher-key-input" style="width:90px;">
+                            </div>
+                            <div class="col-auto ms-auto">
+                                <button type="submit" class="btn btn-info text-white"><i class="bi bi-search me-1"></i>Розшифрувати</button>
                             </div>
                         </div>
                     </div>
-                </form>
-            </div>
+                </div>
+            </form>
+
+            <form action="/lab10/freq-error" method="post">
+                <input type="hidden" name="lang" value="ukr">
+                <input type="hidden" name="section" value="table">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-transparent">
+                        <span class="fw-semibold"><i class="bi bi-graph-up me-2 text-danger"></i>Похибка частот (завдання *)</span>
+                    </div>
+                    <div class="card-body">
+                        <textarea name="inputText" class="form-control cipher-textarea mb-2" rows="3"
+                                  placeholder="Український текст для оцінки похибки частот"></textarea>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-graph-up me-1"></i>Обчислити похибку (MAE, RMSE)</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
         </div>
 
-        <div th:if="${result}" class="mt-4">
-            <div th:if="${!result.success}" class="alert alert-danger d-flex gap-3">
+        <!-- ══ РЕЗУЛЬТАТ ══ -->
+        <div th:if="${result != null}" class="mt-4">
+            <div th:if="${!result.success}" class="alert alert-danger d-flex align-items-center gap-3">
                 <i class="bi bi-exclamation-triangle-fill fs-4"></i>
                 <span th:text="${result.errorMessage}"></span>
             </div>
-            <div th:if="${result.success}">
-                <div class="card border-0 shadow-sm" style="border-left:4px solid #10b981 !important;">
-                    <div class="card-header bg-transparent">
-          <span class="fw-semibold text-success">
-            <i class="bi bi-check-circle-fill me-2"></i>Результат
-          </span>
-                    </div>
-                    <div class="card-body">
-          <textarea id="resultText" class="form-control cipher-textarea cipher-result"
-                    rows="4" readonly th:text="${result.outputText}"></textarea>
+            <div th:if="${result.success}" class="row g-4">
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm result-card">
+                        <div class="card-header bg-transparent">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span class="fw-semibold text-success">
+                                    <i class="bi bi-check-circle-fill me-2"></i>Результат
+                                    <small class="text-muted fw-normal ms-2" th:text="${result.timestamp}"></small>
+                                </span>
+                                <button type="button" class="btn btn-sm btn-outline-success" onclick="copyResult()">
+                                    <i class="bi bi-clipboard me-1"></i>Копіювати
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <textarea id="resultText" class="form-control cipher-textarea cipher-result font-monospace"
+                                      rows="3" readonly th:text="${result.outputText}"></textarea>
+                        </div>
                     </div>
                 </div>
-                <div class="card border-0 shadow-sm mt-3"
-                     th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
-                    <div class="card-header bg-transparent d-flex justify-content-between"
-                         data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
-                        <span class="fw-semibold"><i class="bi bi-list-ol me-2 text-info"></i>Покроковий розбір</span>
-                        <i class="bi bi-chevron-down"></i>
-                    </div>
-                    <div id="steps" class="collapse show">
-                        <div class="steps-container">
-                            <div th:each="step : ${result.steps}"
-                                 th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' : 'step-line'"
-                                 th:text="${step}"></div>
+                <div class="col-12" th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent d-flex justify-content-between align-items-center"
+                             data-bs-toggle="collapse" data-bs-target="#steps" style="cursor:pointer">
+                            <span class="fw-semibold"><i class="bi bi-list-ol me-2 text-info"></i>Покроковий розбір</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </div>
+                        <div id="steps" class="collapse show">
+                            <div class="steps-container">
+                                <div th:each="step : ${result.steps}"
+                                     th:class="${step.startsWith('─') or step.startsWith('═')} ? 'step-line step-divider' :
+                                               (${step.startsWith('══')} ? 'step-line fw-bold' : 'step-line')"
+                                     th:text="${step}"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -187,6 +277,42 @@
     </main>
     <footer th:replace="~{layout :: footer}"></footer>
 </div>
+
 <div th:replace="~{layout :: scripts}"></div>
+
+<script>
+    'use strict';
+    const SECS = ['sub','trans','table'];
+
+    function setSec(sec, btn) {
+        SECS.forEach(s => document.getElementById('panel-' + s).classList.toggle('d-none', s !== sec));
+        document.querySelectorAll('#secTab .nav-link').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        localStorage.setItem('lab10sec', sec);
+    }
+
+    function loadFileTo(fileInput, id) {
+        const file = fileInput.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => { document.getElementById(id).value = e.target.result; showToast('Файл завантажено', 'success'); };
+        reader.readAsText(file, 'UTF-8');
+    }
+
+    function copyResult() {
+        const el = document.getElementById('resultText');
+        if (!el?.value) { showToast('Немає результату', 'warning'); return; }
+        navigator.clipboard.writeText(el.value);
+        showToast('Скопійовано', 'success');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const serverSec = /*[[${request != null ? request.key : ''}]]*/ '';
+        const sec = SECS.includes(serverSec) ? serverSec : (localStorage.getItem('lab10sec') || 'sub');
+        const btn = document.querySelector(`[onclick="setSec('${sec}', this)"]`);
+        if (btn) setSec(sec, btn);
+        else setSec('sub', document.querySelector('#secTab .nav-link'));
+    });
+</script>
+
 </body>
 </html>

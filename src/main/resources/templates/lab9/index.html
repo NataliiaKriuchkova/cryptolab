@@ -162,8 +162,9 @@
                             <i class="bi bi-pen me-2 text-primary"></i>Формування підпису · (a, b)
                         </span>
                         <div class="text-muted mt-1" style="font-size:12px;">
-                            a = g<sup>k</sup> mod p; &nbsp; b = k<sup>−1</sup>·(m − x·a) mod (p−1).
-                            Відкритий ключ y = g<sup>x</sup> mod p обчислюється автоматично.
+                            Ель-Гамаль (варіант 6): p = 23, g = 5. Секретний ключ: x = 19, k = 5.
+                            Хеш повідомлення: m = 11. Відкритий ключ y, підпис (a, b) та перевірка
+                            обчислюються автоматично та показуються в покроковому розборі.
                         </div>
                     </div>
                     <div class="card-body">
@@ -185,7 +186,7 @@
                                 <input type="number" name="x" value="19" class="form-control cipher-key-input">
                             </div>
                             <div class="col-sm-6">
-                                <label class="form-label fw-medium">Випадкове k (gcd(k, p−1)=1)</label>
+                                <label class="form-label fw-medium">Параметр k (для варіанта 6 = 5)</label>
                                 <input type="number" name="k" value="5" class="form-control cipher-key-input">
                             </div>
                             <div class="col-12 d-grid">
@@ -199,7 +200,7 @@
             </form>
 
             <!-- Перевірка підпису Ель-Гамаля -->
-            <form action="/lab9/elgamal-verify" method="post">
+            <form action="/lab9/elgamal-verify" method="post" id="egVerifyForm">
                 <div class="card border-0 shadow-sm">
                     <div class="card-header bg-transparent">
                         <span class="fw-semibold">
@@ -211,30 +212,38 @@
                         </div>
                     </div>
                     <div class="card-body">
+                        <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Перевірка власного підпису</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary ms-auto"
+                                    onclick="fillFromCreatedElGamal()">
+                                <i class="bi bi-arrow-down-circle me-1"></i>Перевірити щойно створений підпис
+                            </button>
+                        </div>
+                        <hr class="my-3">
                         <div class="row g-3 align-items-end">
                             <div class="col-sm-4">
                                 <label class="form-label fw-medium">Хеш m</label>
-                                <input type="number" name="m" value="11" class="form-control cipher-key-input">
+                                <input type="number" name="m" id="egM" value="11" class="form-control cipher-key-input">
                             </div>
                             <div class="col-sm-4">
                                 <label class="form-label fw-medium">a</label>
-                                <input type="number" name="a" class="form-control cipher-key-input" placeholder="з підпису">
+                                <input type="number" name="a" id="egA" class="form-control cipher-key-input" placeholder="з підпису">
                             </div>
                             <div class="col-sm-4">
                                 <label class="form-label fw-medium">b</label>
-                                <input type="number" name="b" class="form-control cipher-key-input" placeholder="з підпису">
+                                <input type="number" name="b" id="egB" class="form-control cipher-key-input" placeholder="з підпису">
                             </div>
                             <div class="col-sm-4">
                                 <label class="form-label fw-medium">Відкритий ключ y</label>
-                                <input type="number" name="y" class="form-control cipher-key-input" placeholder="g^x mod p">
+                                <input type="number" name="y" id="egY" class="form-control cipher-key-input" placeholder="g^x mod p">
                             </div>
                             <div class="col-sm-4">
                                 <label class="form-label fw-medium">Просте p</label>
-                                <input type="number" name="p" value="23" class="form-control cipher-key-input">
+                                <input type="number" name="p" id="egP" value="23" class="form-control cipher-key-input">
                             </div>
                             <div class="col-sm-4">
                                 <label class="form-label fw-medium">Корінь g</label>
-                                <input type="number" name="g" value="5" class="form-control cipher-key-input">
+                                <input type="number" name="g" id="egG" value="5" class="form-control cipher-key-input">
                             </div>
                             <div class="col-12 d-grid">
                                 <button type="submit" class="btn btn-warning">
@@ -273,7 +282,7 @@
                         <div class="card-body">
                             <textarea id="resultText"
                                       class="form-control cipher-textarea cipher-result font-monospace"
-                                      rows="3" readonly th:text="${result.outputText}"></textarea>
+                                      rows="4" readonly th:text="${result.outputText}"></textarea>
                         </div>
                     </div>
                 </div>
@@ -344,6 +353,24 @@
         }
         showToast('Підставлено створений підпис — натисніть «Перевірити підпис»', 'success');
         document.getElementById('rsaVerifyForm').scrollIntoView({behavior:'smooth', block:'center'});
+    }
+
+    // Ель-Гамаль: підставити щойно створений підпис із тексту результату формування
+    function fillFromCreatedElGamal() {
+        const el = document.getElementById('resultText');
+        const txt = el ? el.value : '';
+        // "Відкритий ключ y = 7" та "Підпис (a, b) = (20, 1)"
+        const yM  = txt.match(/y\s*=\s*(\d+)/);
+        const abM = txt.match(/\(a,\s*b\)\s*=\s*\((\d+),\s*(\d+)\)/);
+        if (!abM || !yM) {
+            showToast('Спочатку побудуйте підпис у формі формування', 'warning');
+            return;
+        }
+        document.getElementById('egY').value = yM[1];
+        document.getElementById('egA').value = abM[1];
+        document.getElementById('egB').value = abM[2];
+        showToast('Підставлено створений підпис — натисніть «Перевірити підпис»', 'success');
+        document.getElementById('egVerifyForm').scrollIntoView({behavior:'smooth', block:'center'});
     }
 
     function copyResult() {

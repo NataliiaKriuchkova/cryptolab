@@ -5,16 +5,28 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import ua.edu.cryptolab.model.CipherRequest;
 import ua.edu.cryptolab.model.CipherResult;
-import ua.edu.cryptolab.service.StubCipherService;
+import ua.edu.cryptolab.service.cryptanalysis.CryptanalysisService;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Lab10Controller — Основи криптоаналізу, Лаб. №10 (варіант 6).
+ *
+ * Розділ 1 (проста заміна):  /lab10/sub-encrypt, /lab10/sub-analyze
+ * Розділ 2 (пересування):    /lab10/trans-encrypt, /lab10/trans-analyze
+ * Розділ 3 (табличне):       /lab10/table-encrypt, /lab10/table-analyze
+ * Завдання * (похибка):      /lab10/freq-error
+ */
 @Controller
 @RequestMapping("/lab10")
 @RequiredArgsConstructor
 public class Lab10Controller extends BaseLabController {
 
-    private final StubCipherService stubService;
+    private final CryptanalysisService service;
 
     @GetMapping
     public String showPage(Model model) {
@@ -22,53 +34,92 @@ public class Lab10Controller extends BaseLabController {
         return "lab10/index";
     }
 
-    @PostMapping("/sign")
-    public String sign(
-            @RequestParam(defaultValue = "") String message,
-            @RequestParam(defaultValue = "23") String p,
-            @RequestParam(defaultValue = "5")  String g,
-            @RequestParam(defaultValue = "4")  String x,
-            @RequestParam(defaultValue = "6")  String k,
-            Model model) {
-
-        CipherRequest request = new CipherRequest();
-        request.setInputText(message);
-        request.setKey(p + "," + g + "," + x + "," + k);
-        request.setOperation("sign");
-
-        CipherResult result = stubService.stub(
-                message.isBlank() ? "Hello" : message, "ЕЦП Ель-Гамаль");
-
-        populateModel(model, "lab10", request, result);
+    // ── Розділ 1: проста заміна ──────────────────────────────────────
+    @PostMapping("/sub-encrypt")
+    public String subEncrypt(@RequestParam(defaultValue = "") String inputText,
+                             @RequestParam(required = false) MultipartFile textFile,
+                             @RequestParam(defaultValue = "10") int base,
+                             Model model) {
+        String text = readText(inputText, textFile);
+        CipherResult r = service.substitutionEncrypt(text, base);
+        populateModel(model, "lab10", req("sub", "encrypt", text), r);
         return "lab10/index";
     }
 
-    @PostMapping("/verify")
-    public String verify(
-            @RequestParam(defaultValue = "") String message,
-            @RequestParam(defaultValue = "") String signature,
-            @RequestParam(defaultValue = "23") String p,
-            @RequestParam(defaultValue = "5")  String g,
-            @RequestParam(defaultValue = "")   String y,
-            Model model) {
-
-        CipherRequest request = new CipherRequest();
-        request.setInputText(message);
-        request.setKey(signature);
-        request.setOperation("verify");
-
-        CipherResult result = CipherResult.success(
-                "Підпис валідний (stub — реалізація в процесі)",
-                java.util.List.of(
-                        "Перевірка підпису ElGamal",
-                        "Повідомлення: " + message,
-                        "Підпис: " + signature,
-                        "─".repeat(40),
-                        "⚠ Stub: повна реалізація в процесі розробки",
-                        "Результат: VALID (демо)"
-                ));
-
-        populateModel(model, "lab10", request, result);
+    @PostMapping("/sub-analyze")
+    public String subAnalyze(@RequestParam(defaultValue = "") String inputText,
+                             @RequestParam(defaultValue = "") String manualMap,
+                             Model model) {
+        CipherResult r = service.substitutionAnalyze(inputText, manualMap);
+        populateModel(model, "lab10", req("sub", "analyze", inputText), r);
         return "lab10/index";
+    }
+
+    // ── Розділ 2: просте пересування ─────────────────────────────────
+    @PostMapping("/trans-encrypt")
+    public String transEncrypt(@RequestParam(defaultValue = "") String inputText,
+                               @RequestParam(defaultValue = "") String perm,
+                               Model model) {
+        CipherResult r = service.transpositionEncrypt(inputText, perm);
+        populateModel(model, "lab10", req("trans", "encrypt", inputText), r);
+        return "lab10/index";
+    }
+
+    @PostMapping("/trans-analyze")
+    public String transAnalyze(@RequestParam(defaultValue = "") String inputText,
+                               @RequestParam(defaultValue = "") String dictionary,
+                               Model model) {
+        CipherResult r = service.transpositionAnalyze(inputText, dictionary);
+        populateModel(model, "lab10", req("trans", "analyze", inputText), r);
+        return "lab10/index";
+    }
+
+    // ── Розділ 3: табличне пересування ───────────────────────────────
+    @PostMapping("/table-encrypt")
+    public String tableEncrypt(@RequestParam(defaultValue = "") String inputText,
+                               @RequestParam(defaultValue = "7") int cols,
+                               @RequestParam(defaultValue = "") String order,
+                               Model model) {
+        CipherResult r = service.tableEncrypt(inputText, cols, order);
+        populateModel(model, "lab10", req("table", "encrypt", inputText), r);
+        return "lab10/index";
+    }
+
+    @PostMapping("/table-analyze")
+    public String tableAnalyze(@RequestParam(defaultValue = "") String inputText,
+                               @RequestParam(defaultValue = "7") int cols,
+                               Model model) {
+        CipherResult r = service.tableAnalyze(inputText, cols);
+        populateModel(model, "lab10", req("table", "analyze", inputText), r);
+        return "lab10/index";
+    }
+
+    // ── Завдання * : похибка частот ──────────────────────────────────
+    @PostMapping("/freq-error")
+    public String freqError(@RequestParam(defaultValue = "") String inputText,
+                            @RequestParam(defaultValue = "eng") String lang,
+                            @RequestParam(defaultValue = "sub") String section,
+                            Model model) {
+        CipherResult r = service.frequencyError(inputText, lang);
+        populateModel(model, "lab10", req(section, "freq", inputText), r);
+        return "lab10/index";
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────
+    private String readText(String inputText, MultipartFile file) {
+        if (file != null && !file.isEmpty()) {
+            try { return new String(file.getBytes(), StandardCharsets.UTF_8); }
+            catch (IOException ignored) { }
+        }
+        return inputText;
+    }
+
+    private CipherRequest req(String section, String op, String text) {
+        CipherRequest r = new CipherRequest();
+        r.setInputText(text);
+        r.setKey(section);        // розділ: sub | trans | table
+        r.setMode(op);            // encrypt | analyze | freq
+        r.setOperation(op);
+        return r;
     }
 }
