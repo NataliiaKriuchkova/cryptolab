@@ -46,17 +46,17 @@ public class Lab2Controller extends BaseLabController {
 
         CipherResult result = switch (mode) {
 
-            // ── Шифр Цезаря ──────────────────────────────────────
+            // ── Caesar Cipher ──────────────────────────────────────
             case "caesar" -> "encrypt".equals(operation)
                     ? caesarCipherService.encrypt(request)
                     : caesarCipherService.decrypt(request);
 
-            // ── Шифр Хілла ───────────────────────────────────────
+            // ── Hill Cipher ───────────────────────────────────────
             case "hill" -> "encrypt".equals(operation)
                     ? hillCipherService.encrypt(request)
                     : hillCipherService.decrypt(request);
 
-            // ── Варіантні шифри ──────────────────────────────────
+            // ── Variant Ciphers ──────────────────────────────────
             case "variant" -> "encrypt".equals(operation)
                     ? variantCipherService.encrypt(request)
                     : variantCipherService.decrypt(request);

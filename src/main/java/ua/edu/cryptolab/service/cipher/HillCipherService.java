@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/cipher/HillCipherService.java
 package ua.edu.cryptolab.service.cipher;
 
 import org.springframework.stereotype.Service;
@@ -64,9 +63,9 @@ public class HillCipherService implements CipherService {
         String validErr = validate(request);
         if (validErr != null) return CipherResult.error(validErr);
 
-        // Зберігаємо позиції пробілів та розділових знаків оригіналу
+        // Preserve positions of spaces and separators
         String rawUpper = request.getInputText().toUpperCase();
-        // Відфільтрований текст (лише літери алфавіту)
+        // Filtered text (letters only)
         String input = prepareText(rawUpper);
 
         int[][] K = parseMatrix(request.getKey().trim());
@@ -127,7 +126,7 @@ public class HillCipherService implements CipherService {
             cipherLetters.append(blockStep);
         }
 
-        // Відновлюємо пробіли з оригіналу у тих самих відносних позиціях
+        // Restore spaces to their original positions
         String result = restoreSpaces(rawUpper, cipherLetters.toString());
 
         steps.add("─".repeat(50));
@@ -209,7 +208,7 @@ public class HillCipherService implements CipherService {
         steps.add("─".repeat(50));
         steps.add("КРОК 3 — видаляємо доповнення та відновлюємо пробіли:");
         String deciphered = result.toString().replaceAll("Я+$", "");
-        // Відновлюємо пробіли з оригінального шифротексту
+        // Restore spaces from the original ciphertext
         String rawCipher = request.getInputText().toUpperCase();
         String finalResult = restoreSpaces(rawCipher, deciphered);
         steps.add("Розшифрований текст: " + finalResult);
@@ -341,26 +340,41 @@ public class HillCipherService implements CipherService {
     }
 
     /**
-     * Вставляє пробіли назад у зашифрований/розшифрований текст,
-     * зберігаючи структуру оригіналу (пробіли на тих самих відносних позиціях).
-     *
-     * Наприклад:  "ВОВА И" (оригінал)  +  "ЖШФЗМФ" (шифр-літери)
-     *          →  "ЖШФЗ МФ"
+     * Inserts spaces back into the encrypted/decrypted text,
+     * preserving the structure of the original text
+     * (spaces remain in their original relative positions).
      */
     private String restoreSpaces(String original, String cipherLetters) {
         StringBuilder result = new StringBuilder();
         int letterIdx = 0;
-        for (int i = 0; i < original.length() && letterIdx < cipherLetters.length(); i++) {
-            char origChar = original.charAt(i);
-            if (UA.indexOf(Character.toUpperCase(origChar)) >= 0) {
-                // це літера — беремо наступну шифровану літеру
-                result.append(cipherLetters.charAt(letterIdx++));
+        // Collect positions of non-letter characters from the original text
+        // and track after which letter they appear
+        List<int[]> spacesAfter = new ArrayList<>(); // [afterLetterN, char]
+        int letCount = 0;
+        for (int i = 0; i < original.length(); i++) {
+            char c = original.charAt(i);
+            if (UA.indexOf(Character.toUpperCase(c)) >= 0) {
+                letCount++;
             } else {
-                // пробіл або інший символ — залишаємо як є
-                result.append(origChar);
+                spacesAfter.add(new int[]{letCount, (int) c});
             }
         }
-        // якщо залишились шифровані літери (доповнення) — не додаємо
+        // Insert encrypted letters and restore spaces at their original positions
+        int spacePtr = 0;
+        for (int i = 0; i < cipherLetters.length(); i++) {
+            // First, insert all spaces that should appear before the current encrypted letter
+            while (spacePtr < spacesAfter.size()
+                    && spacesAfter.get(spacePtr)[0] == i) {
+                result.append((char) spacesAfter.get(spacePtr)[1]);
+                spacePtr++;
+            }
+            result.append(cipherLetters.charAt(i));
+        }
+        // Append any remaining spaces after all letters
+        while (spacePtr < spacesAfter.size()) {
+            result.append((char) spacesAfter.get(spacePtr)[1]);
+            spacePtr++;
+        }
         return result.toString();
     }
 }
