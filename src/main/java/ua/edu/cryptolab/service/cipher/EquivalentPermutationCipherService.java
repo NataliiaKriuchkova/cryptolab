@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/cipher/EquivalentPermutationCipherService.java
 package ua.edu.cryptolab.service.cipher;
 
 import org.springframework.stereotype.Service;
@@ -16,44 +15,28 @@ public class EquivalentPermutationCipherService {
      * ==========================================================
      * Equivalent Permutation Cipher (ЕП)
      * ==========================================================
-     *
+     * <p>
      * 1. Build double transposition
      * 2. Get result after PП
      * 3. Build equivalent permutation key
      * 4. Apply simple permutation
      */
     public CipherResult encrypt(CipherRequest request) {
-
-        String inputText = request.getInputText()
-                .toUpperCase()
-                .trim();
-
-        String columnKey = request.getKey()
-                .toUpperCase()
-                .trim();
-
-        String rowKey = request.getKey2()
-                .toUpperCase()
-                .trim();
-
+        String inputText = request.getInputText().toUpperCase().trim();
+        String columnKey = request.getKey().toUpperCase().trim();
+        String rowKey = request.getKey2().toUpperCase().trim();
         List<String> steps = new ArrayList<>();
-
         try {
-
             validateKey(columnKey);
             validateKey(rowKey);
-
             int[] columnOrder = buildColumnOrder(columnKey);
-            int[] rowOrder    = buildColumnOrder(rowKey);
-
-            int columns   = columnKey.length();
-            int rows      = rowKey.length();
+            int[] rowOrder = buildColumnOrder(rowKey);
+            int columns = columnKey.length();
+            int rows = rowKey.length();
             int tableSize = rows * columns;
-
             // ==================================================
-            // ПЕРЕВІРКА ДОВЖИНИ — текст не може бути довшим за tableSize
+            // Validate input length: text must not exceed tableSize
             // ==================================================
-
             if (inputText.length() > tableSize) {
                 return CipherResult.error(
                         "Повідомлення (" + inputText.length() + " симв.) довше за розмір таблиці " +
@@ -64,11 +47,9 @@ public class EquivalentPermutationCipherService {
                                 inputText.length() + "."
                 );
             }
-
             // ==================================================
-            // КЛЮЧІ
+            // Keys
             // ==================================================
-
             steps.add("Ключ стовпців: " + columnKey);
             steps.add("Порядок стовпців: " + buildReadingOrder(columnOrder));
             steps.add("");
@@ -76,64 +57,47 @@ public class EquivalentPermutationCipherService {
             steps.add("Порядок рядків: " + buildReadingOrder(rowOrder));
             steps.add("");
             steps.add("Розмір таблиці: " + rows + " × " + columns + " = " + tableSize + " символів");
-
             // ==================================================
-            // КРОК 1 — доповнення до tableSize
+            //  STEP 1 - pad text to table size
             // ==================================================
-
             String paddedText = padText(inputText, tableSize);
-
             steps.add("");
             steps.add("КРОК 1 — доповнюємо текст до розміру таблиці (" + tableSize + " символів):");
             steps.add(paddedText);
-
             // ==================================================
-            // КРОК 2 — записуємо в таблицю зліва-направо зверху-вниз
+            // STEP 2 - fill the table left-to-right, top-to-bottom
             // ==================================================
-
             char[][] sourceTable = buildTable(paddedText, rows, columns);
-
             steps.add("");
             steps.add("КРОК 2 — записуємо текст у таблицю рядками:");
             steps.addAll(buildTableSteps(sourceTable));
-
             // ==================================================
-            // КРОК 3 — перестановка стовпців за ключем стовпців
+            // STEP 3 - transpose columns using the column key
             // ==================================================
-
             char[][] colTable = transposeColumns(sourceTable, columnOrder);
-
             steps.add("");
             steps.add("КРОК 3 — перестановка стовпців (ключ: " + columnKey + "):");
             steps.addAll(buildTableSteps(colTable));
-
             // ==================================================
-            // КРОК 4 — перестановка рядків за ключем рядків
+            // STEP 4 - transpose rows using the row key
             // ==================================================
-
             char[][] finalTable = transposeRows(colTable, rowOrder);
-
             steps.add("");
             steps.add("КРОК 4 — перестановка рядків (ключ: " + rowKey + "):");
             steps.addAll(buildTableSteps(finalTable));
-
             // ==================================================
-            // КРОК 5 — читаємо таблицю — результат ПП
+            // STEP 5 - read the table to get the double transposition result
             // ==================================================
-
             StringBuilder ppResult = new StringBuilder();
             for (int r = 0; r < rows; r++)
                 for (int c = 0; c < columns; c++)
                     ppResult.append(finalTable[r][c]);
-
             steps.add("");
             steps.add("КРОК 5 — читаємо таблицю зліва-направо зверху-вниз:");
             steps.add("Результат подвійної перестановки (ПП): " + ppResult);
-
             // ==================================================
-            // КРОК 6 — будуємо еквівалентний ключ простої перестановки
+            // STEP 6 - construct the equivalent simple permutation key
             // ==================================================
-
             steps.add("");
             steps.add("КРОК 6 — будуємо еквівалентний ключ простої перестановки (ЕП):");
             steps.add("");
@@ -142,68 +106,45 @@ public class EquivalentPermutationCipherService {
             steps.add("");
             steps.add("Текст ПП з позиціями:");
             steps.add(buildIndexedText(ppResult.toString()));
-
-            List<Integer> equivalentKey =
-                    buildEquivalentPermutationKey(paddedText, ppResult.toString(), steps);
-
+            List<Integer> equivalentKey = buildEquivalentPermutationKey(paddedText, ppResult.toString(), steps);
             steps.add("");
             steps.add("Еквівалентний ключ ЕП:");
             steps.add(buildKeyString(equivalentKey));
-
             // ==================================================
-            // КРОК 7 — застосовуємо просту перестановку з ключем ЕП
+            // STEP 7 - apply the simple permutation using the equivalent permutation key
             // ==================================================
-
             steps.add("");
             steps.add("КРОК 7 — застосовуємо просту перестановку з еквівалентним ключем:");
-
             String finalResult = applyEquivalentPermutation(paddedText, equivalentKey, steps);
-
             steps.add("");
             steps.add("КРОК 8 — фінальний результат (ЕП = ПП):");
             steps.add(finalResult);
-
             return CipherResult.success(finalResult, steps);
-
         } catch (IllegalArgumentException e) {
             return CipherResult.error(e.getMessage());
         }
     }
 
     public CipherResult decrypt(CipherRequest request) {
-
-        // ВАЖЛИВО: не робимо trim() — шифротекст може починатись/закінчуватись пробілом.
-        // Але браузер/textarea може відрізати крайні пробіли — перевіряємо довжину
-        // і якщо коротше за tableSize, доповнюємо пробілами до потрібної довжини.
-        String encryptedText = request.getInputText()
-                .toUpperCase();
-
-        String columnKey = request.getKey()
-                .toUpperCase()
-                .trim();
-
-        String rowKey = request.getKey2()
-                .toUpperCase()
-                .trim();
-
+        // IMPORTANT: do not use trim() — the ciphertext may start or end with spaces.
+        // However, the browser/textarea may remove leading or trailing spaces.
+        // Therefore, we verify the length and, if it is shorter than tableSize,
+        // pad it with spaces to the required length.
+        String encryptedText = request.getInputText().toUpperCase();
+        String columnKey = request.getKey().toUpperCase().trim();
+        String rowKey = request.getKey2().toUpperCase().trim();
         List<String> steps = new ArrayList<>();
-
         try {
-
             validateKey(columnKey);
             validateKey(rowKey);
-
             int[] columnOrder = buildColumnOrder(columnKey);
-            int[] rowOrder    = buildColumnOrder(rowKey);
-
-            int columns   = columnKey.length();
-            int rows      = rowKey.length();
+            int[] rowOrder = buildColumnOrder(rowKey);
+            int columns = columnKey.length();
+            int rows = rowKey.length();
             int tableSize = rows * columns;
-
             // ==================================================
-            // КЛЮЧІ
+            // Keys
             // ==================================================
-
             steps.add("Ключ стовпців: " + columnKey);
             steps.add("Порядок стовпців: " + buildReadingOrder(columnOrder));
             steps.add("");
@@ -211,13 +152,12 @@ public class EquivalentPermutationCipherService {
             steps.add("Порядок рядків: " + buildReadingOrder(rowOrder));
             steps.add("");
             steps.add("Розмір таблиці: " + rows + " × " + columns + " = " + tableSize + " символів");
-
             // ==================================================
-            // ПЕРЕВІРКА ДОВЖИНИ — шифротекст має бути рівно tableSize
+            // LENGTH VALIDATION — ciphertext must be exactly tableSize
             // ==================================================
-
-            // Браузер (textarea) відрізає крайні пробіли — якщо різниця невелика,
-            // доповнюємо пробілами спереду (шифротекст починався з пробілу).
+            // Browsers (textarea elements) may remove leading or trailing spaces.
+            // If the difference is small, restore the missing leading spaces
+            // assuming the ciphertext originally started with spaces.
             int diff = tableSize - encryptedText.length();
             if (diff > 0 && diff <= 5) {
                 StringBuilder padded = new StringBuilder();
@@ -226,7 +166,6 @@ public class EquivalentPermutationCipherService {
                 encryptedText = padded.toString();
                 steps.add("⚠ Відновлено " + diff + " пробіл(ів) на початку (браузер відрізав крайні пробіли).");
             }
-
             if (encryptedText.length() != tableSize) {
                 return CipherResult.error(
                         "Шифротекст має " + encryptedText.length() + " символів, " +
@@ -234,53 +173,42 @@ public class EquivalentPermutationCipherService {
                                 "Переконайтеся, що ключі ті самі, що використовувались при шифруванні."
                 );
             }
-
             // ==================================================
-            // КРОК 1 — будуємо еквівалентний ключ через еталонний текст
-            // Еталонний текст — унікальний, тому buildEquivalentPermutationKey
-            // однозначно визначає перестановку незалежно від вмісту
+            // STEP 1 — build the equivalent permutation key using a reference text.
+            // The reference text contains unique characters, so buildEquivalentPermutationKey()
+            // can determine the permutation unambiguously regardless of the actual content.
             // ==================================================
-
             steps.add("");
             steps.add("КРОК 1 — будуємо еквівалентний ключ ЕП за еталонним текстом:");
-
             String referenceText = buildReferenceText(tableSize);
-            // Еталонний текст містить унікальні символи → відображаємо як позиції
+            // The reference text contains unique characters,so we display them as position indices.
             StringBuilder refDisplay = new StringBuilder();
-            for (int i = 0; i < tableSize; i++) refDisplay.append(i+1).append(' ');
+            for (int i = 0; i < tableSize; i++) refDisplay.append(i + 1).append(' ');
             steps.add("Еталонний текст (позиції 1.." + tableSize + "): " + refDisplay.toString().trim());
-
             char[][] sourceRef = buildTable(referenceText, rows, columns);
-            char[][] colRef    = transposeColumns(sourceRef, columnOrder);
-            char[][] finalRef  = transposeRows(colRef, rowOrder);
-
+            char[][] colRef = transposeColumns(sourceRef, columnOrder);
+            char[][] finalRef = transposeRows(colRef, rowOrder);
             StringBuilder ppRef = new StringBuilder();
             for (int r = 0; r < rows; r++)
                 for (int c = 0; c < columns; c++)
                     ppRef.append(finalRef[r][c]);
-
-            // Відображаємо ПП-результат як перестановку позицій
+            // Display the double transposition result as a position permutation.
             StringBuilder ppRefDisplay = new StringBuilder();
             for (char ch : ppRef.toString().toCharArray())
-                ppRefDisplay.append((int)(ch - 0xE000) + 1).append(' ');
+                ppRefDisplay.append((int) (ch - 0xE000) + 1).append(' ');
             steps.add("Порядок позицій після ПП: " + ppRefDisplay.toString().trim());
-
-            List<Integer> equivalentKey =
-                    buildEquivalentPermutationKey(referenceText, ppRef.toString(), steps);
-
+            List<Integer> equivalentKey = buildEquivalentPermutationKey(referenceText, ppRef.toString(), steps);
             steps.add("");
             steps.add("Еквівалентний ключ ЕП: " + buildKeyString(equivalentKey));
-
             // ==================================================
-            // КРОК 2 — зворотна перестановка: відновлюємо вихідний текст
-            // Якщо encrypt: result[key[i]-1] = input[i]
-            // То decrypt:   restored[i] = cipher[key[i]-1]
-            //   тобто символ cipher[i] ставимо на позицію key[i]-1
+            // STEP 2 — apply the inverse permutation to restore the original text.
+            // If encryption performs: result[key[i] - 1] = input[i]
+            // Then decryption performs: restored[key[i] - 1] = cipher[i]
+            // In other words, each cipher character is placed back
+            // into its original position defined by the permutation key.
             // ==================================================
-
             steps.add("");
             steps.add("КРОК 2 — застосовуємо зворотну перестановку:");
-
             char[] restored = new char[tableSize];
             for (int i = 0; i < equivalentKey.size(); i++) {
                 int origPos = equivalentKey.get(i) - 1;
@@ -288,31 +216,28 @@ public class EquivalentPermutationCipherService {
                 restored[origPos] = symbol;
                 steps.add("Символ '" + symbol + "' (позиція " + (i + 1) + " шифру) → позиція " + (origPos + 1) + " оригіналу");
             }
-
             String result = new String(restored).replace("_", "");
-
             steps.add("");
             steps.add("КРОК 3 — видаляємо символи доповнення '_', результат:");
             steps.add(result);
-
             return CipherResult.success(result, steps);
-
         } catch (IllegalArgumentException e) {
             return CipherResult.error(e.getMessage());
         }
     }
 
     /**
-     * Будує еталонний текст з УНІКАЛЬНИХ символів.
-     * Використовує символи Unicode з private-use area (U+E000+),
-     * щоб кожна позиція була однозначно ідентифікована.
-     * Це вирішує проблему повторюваних літер при size > 33.
+     * Builds a reference text consisting of unique characters.
+     * <p>Uses Unicode characters from the Private Use Area (U+E000+)
+     * so that each position can be identified unambiguously.
+     * This avoids issues caused by repeated characters when
+     * the table size exceeds the alphabet size.
      */
     private String buildReferenceText(int size) {
         StringBuilder builder = new StringBuilder();
         for (int i = 0; i < size; i++) {
-            // Private Use Area: E000–F8FF, достатньо для будь-якого tableSize
-            builder.append((char)(0xE000 + i));
+            // Private Use Area: U+E000–U+F8FF,sufficient for any practical table size.
+            builder.append((char) (0xE000 + i));
         }
         return builder.toString();
     }
@@ -322,50 +247,28 @@ public class EquivalentPermutationCipherService {
      * BUILD EQUIVALENT KEY
      * ==========================================================
      */
-    private List<Integer> buildEquivalentPermutationKey(
-            String original,
-            String transformed,
-            List<String> steps) {
-
-        List<Integer> key =
-                new ArrayList<>();
-
-        boolean[] used =
-                new boolean[original.length()];
-
+    private List<Integer> buildEquivalentPermutationKey(String original, String transformed, List<String> steps) {
+        List<Integer> key = new ArrayList<>();
+        boolean[] used = new boolean[original.length()];
         for (int i = 0; i < transformed.length(); i++) {
-
-            char current =
-                    transformed.charAt(i);
-
-            // Якщо символ з private-use area (еталонний) — показуємо номер позиції
+            char current = transformed.charAt(i);
+            // If the character belongs to the Private Use Area (reference text), display its position number.
             boolean isReference = (current >= 0xE000 && current <= 0xF8FF);
-            String displayChar = isReference ? ("[поз." + ((int)(current - 0xE000) + 1) + "]") : String.valueOf(current);
-
+            String displayChar = isReference ? ("[поз." + ((int) (current - 0xE000) + 1) + "]") : String.valueOf(current);
             steps.add("");
             steps.add((i + 1) + " символ шифру: " + displayChar);
-
             for (int j = 0; j < original.length(); j++) {
-
-                if (!used[j]
-                        && original.charAt(j) == current) {
-
+                if (!used[j] && original.charAt(j) == current) {
                     key.add(j + 1);
                     used[j] = true;
-
                     if (!isReference) {
                         steps.add(
-                                "У початковому тексті символ "
-                                        + current
-                                        + " знаходиться на позиції "
-                                        + (j + 1)
-                        );
+                                "У початковому тексті символ " + current + " знаходиться на позиції " + (j + 1));
                     }
                     break;
                 }
             }
         }
-
         return key;
     }
 
@@ -374,246 +277,132 @@ public class EquivalentPermutationCipherService {
      * APPLY SIMPLE PERMUTATION
      * ==========================================================
      */
-    private String applyEquivalentPermutation(
-            String text,
-            List<Integer> key,
-            List<String> steps) {
-
-        StringBuilder result =
-                new StringBuilder();
-
+    private String applyEquivalentPermutation(String text, List<Integer> key, List<String> steps) {
+        StringBuilder result = new StringBuilder();
         for (Integer position : key) {
-
-            char symbol =
-                    text.charAt(position - 1);
-
+            char symbol = text.charAt(position - 1);
             result.append(symbol);
-
-            steps.add(
-                    "Позиція "
-                            + position
-                            + " -> "
-                            + symbol
-            );
+            steps.add("Позиція " + position + " -> " + symbol);
         }
-
         return result.toString();
     }
 
     private String buildIndexedText(String text) {
-
-        StringBuilder builder =
-                new StringBuilder();
-
+        StringBuilder builder = new StringBuilder();
         for (int i = 0; i < text.length(); i++) {
-
-            builder.append(i + 1)
-                    .append(":")
-                    .append(text.charAt(i))
-                    .append("  ");
+            builder.append(i + 1).append(":").append(text.charAt(i)).append("  ");
         }
-
         return builder.toString();
     }
 
     private String buildKeyString(List<Integer> key) {
-
-        StringBuilder builder =
-                new StringBuilder();
-
+        StringBuilder builder = new StringBuilder();
         for (Integer value : key) {
-
-            builder.append(value)
-                    .append(" ");
+            builder.append(value).append(" ");
         }
-
         return builder.toString().trim();
     }
 
-    // ==========================================================
-    // ДАЛІ ЗАЛИШАЄШ УСІ СВОЇ МЕТОДИ БЕЗ ЗМІН
-    // ==========================================================
-
-    private char[][] buildTable(String text,
-                                int rows,
-                                int columns) {
-
-        char[][] table =
-                new char[rows][columns];
-
+    private char[][] buildTable(String text, int rows, int columns) {
+        char[][] table = new char[rows][columns];
         int index = 0;
-
         for (int row = 0; row < rows; row++) {
-
-            for (int column = 0;
-                 column < columns;
-                 column++) {
-
-                table[row][column] =
-                        text.charAt(index++);
+            for (int column = 0; column < columns; column++) {
+                table[row][column] = text.charAt(index++);
             }
         }
 
         return table;
     }
 
-    private char[][] transposeColumns(char[][] source,
-                                      int[] order) {
-
+    private char[][] transposeColumns(char[][] source, int[] order) {
         int rows = source.length;
         int columns = source[0].length;
-
-        char[][] result =
-                new char[rows][columns];
-
+        char[][] result = new char[rows][columns];
         for (int row = 0; row < rows; row++) {
-
-            for (int column = 0;
-                 column < columns;
-                 column++) {
-
-                result[row][order[column]] =
-                        source[row][column];
+            for (int column = 0; column < columns; column++) {
+                result[row][order[column]] = source[row][column];
             }
         }
-
         return result;
     }
 
-    private char[][] transposeRows(char[][] source,
-                                   int[] order) {
-
+    private char[][] transposeRows(char[][] source, int[] order) {
         int rows = source.length;
-
-        char[][] result =
-                new char[rows][source[0].length];
-
+        char[][] result = new char[rows][source[0].length];
         for (int row = 0; row < rows; row++) {
-
-            result[order[row]] =
-                    source[row].clone();
+            result[order[row]] = source[row].clone();
         }
-
         return result;
     }
 
     private int[] buildColumnOrder(String key) {
-
-        List<KeyCharacter> characters =
-                new ArrayList<>();
-
+        List<KeyCharacter> characters = new ArrayList<>();
         for (int i = 0; i < key.length(); i++) {
-
-            characters.add(
-                    new KeyCharacter(
-                            key.charAt(i),
-                            i
-                    )
-            );
+            characters.add(new KeyCharacter(key.charAt(i), i));
         }
-
-        characters.sort(
-                Comparator.comparing(KeyCharacter::symbol)
-                        .thenComparing(KeyCharacter::index)
-        );
-
-        int[] order =
-                new int[key.length()];
-
+        characters.sort(Comparator.comparing(KeyCharacter::symbol).thenComparing(KeyCharacter::index));
+        int[] order = new int[key.length()];
         for (int i = 0; i < characters.size(); i++) {
-
             order[characters.get(i).index()] = i;
         }
-
         return order;
     }
 
     private String buildReadingOrder(int[] order) {
-
-        StringBuilder builder =
-                new StringBuilder();
-
-        for (int currentOrder = 0;
-             currentOrder < order.length;
-             currentOrder++) {
-
-            int column =
-                    findColumnByOrder(order, currentOrder);
-
-            builder.append(column + 1)
-                    .append(" ");
+        StringBuilder builder = new StringBuilder();
+        for (int currentOrder = 0; currentOrder < order.length; currentOrder++) {
+            int column = findColumnByOrder(order, currentOrder);
+            builder.append(column + 1).append(" ");
         }
-
         return builder.toString().trim();
     }
 
-    private int findColumnByOrder(int[] order,
-                                  int targetOrder) {
-
+    private int findColumnByOrder(int[] order, int targetOrder) {
         for (int i = 0; i < order.length; i++) {
-
             if (order[i] == targetOrder) {
                 return i;
             }
         }
-
         throw new IllegalArgumentException(
                 "Помилка побудови ключа"
         );
     }
 
     private void validateKey(String key) {
-
         if (key.isBlank()) {
-
             throw new IllegalArgumentException(
                     "Ключ не може бути порожнім"
             );
         }
 
         if (key.length() < 2) {
-
             throw new IllegalArgumentException(
                     "Ключ повинен містити мінімум 2 символи"
             );
         }
     }
 
-    private String padText(String text,
-                           int size) {
-
+    private String padText(String text, int size) {
         StringBuilder padded = new StringBuilder(text);
-
         while (padded.length() < size) {
             padded.append("_");
         }
-
         return padded.toString();
     }
 
     private List<String> buildTableSteps(char[][] table) {
-
-        List<String> rows =
-                new ArrayList<>();
-
+        List<String> rows = new ArrayList<>();
         for (char[] row : table) {
-
-            StringBuilder line =
-                    new StringBuilder();
-
+            StringBuilder line = new StringBuilder();
             for (char symbol : row) {
-
-                line.append(symbol)
-                        .append(" ");
+                line.append(symbol).append(" ");
             }
-
             rows.add(line.toString());
         }
-
         return rows;
     }
 
-    private record KeyCharacter(char symbol,
-                                int index) {
+    private record KeyCharacter(char symbol, int index) {
     }
 }

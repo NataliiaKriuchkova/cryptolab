@@ -112,7 +112,7 @@
                                            class="form-control cipher-key-input"
                                            placeholder="3 2 1 4 5"
                                            th:value="${request != null ? request.key : '3 2 1 4 5'}">
-                                    <!-- Розмір ключа (block: кількість позицій; vertical: довжина слова) -->
+                                    <!-- Key size (block: number of positions; vertical: word length) -->
                                     <input type="number"
                                            id="keySizeInput"
                                            class="form-control"
@@ -131,7 +131,7 @@
                                 </div>
                             </div>
 
-                            <!-- KEY 2 (тільки для режиму equivalent) -->
+                            <!-- KEY 2 (used only in equivalent permutation mode) -->
                             <div id="key2Block">
                                 <label class="form-label fw-medium">Ключ 2 <small class="text-muted fw-normal">(рядки)</small></label>
                                 <div class="input-group">
@@ -147,7 +147,7 @@
                                            min="2" max="15" value="5"
                                            style="max-width:72px"
                                            title="Довжина ключа рядків">
-                                    <!-- key2 генерується разом із key1 кнопкою вище -->
+                                    <!-- key2 is generated together with key1 using the button above -->
                                 </div>
                                 <div class="form-text" id="key2Hint">
                                     Ключ рядків. Число праворуч — кількість рядків. Добуток (стовпці × рядки) — максимальна довжина повідомлення.
@@ -370,7 +370,7 @@
     }
 
     // =====================================================
-    // KEY GENERATION (звертається до /api/keygen/*)
+    // KEY GENERATION (calls /api/keygen/* endpoints)
     // =====================================================
 
     async function generateKey() {
@@ -400,7 +400,7 @@
             }
         }
 
-        // ---- EQUIVALENT — генеруємо обидва ключі одним запитом ----
+        // ---- EQUIVALENT - generate both keys with a single request ----
         else if (mode === 'equivalent') {
             const cols = document.getElementById('keySizeInput').value   || 3;
             const rows = document.getElementById('key2SizeInput').value  || 5;
@@ -449,12 +449,12 @@
         document.getElementById('inputText')
             ?.addEventListener('input', updateCharCount);
 
-        // Відновлюємо активний режим після сабміту форми
+        // Restore the active mode after form submission.
         const currentMode = document.getElementById('modeInput').value || 'block';
         const activeBtn   = document.querySelector(`[onclick="setMode('${currentMode}', this)"]`);
         if (activeBtn) setMode(currentMode, activeBtn);
 
-        // Відновлюємо активну операцію після сабміту форми
+        // Restore the selected operation after form submission.
         const activeOp = document.getElementById('opDecrypt')?.checked ? 'decrypt' : 'encrypt';
         selectOp(activeOp);
     });
