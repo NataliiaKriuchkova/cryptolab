@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/cipher/InverseCongruentialGeneratorService.java
 package ua.edu.cryptolab.service.cipher;
 
 import org.springframework.stereotype.Service;

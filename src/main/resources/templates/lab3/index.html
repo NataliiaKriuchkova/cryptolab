@@ -47,10 +47,10 @@
 
             <div class="row g-4">
 
-                <!-- Ліва панель: текст (gamma) або теорія (ICG) -->
+                <!-- Left panel: text input (Gamma) or theory section (ICG) -->
                 <div class="col-lg-6">
 
-                    <!-- GAMMA: поле вводу тексту -->
+                    <!-- GAMMA: text input field -->
                     <div class="card border-0 shadow-sm h-100" id="textPanel">
                         <div class="card-header bg-transparent">
                             <span class="fw-semibold">
@@ -66,7 +66,7 @@
                         </div>
                     </div>
 
-                    <!-- ICG: теоретична довідка -->
+                    <!-- ICG: theoretical overview -->
                     <div class="card border-0 shadow-sm h-100" id="theoryPanel" style="display:none">
                         <div class="card-header bg-transparent">
                             <span class="fw-semibold">
@@ -122,14 +122,14 @@
                         </div>
                         <div class="card-body d-flex flex-column gap-3">
 
-                            <!-- KEY — гама або параметри ІКГ -->
+                            <!-- KEY: gamma key or ICG parameters -->
                             <div>
                                 <label class="form-label fw-medium" id="key1Label">Гама (ключ)</label>
                                 <div class="input-group">
                                     <input type="text" name="key" id="keyInput"
                                            class="form-control cipher-key-input"
                                            th:value="${request != null ? request.key : ''}">
-                                    <!-- Розмір гами для генерації -->
+                                    <!-- Length of the generated gamma -->
                                     <input type="number" id="keySizeInput"
                                            class="form-control" min="1" max="100" value="11"
                                            style="max-width:72px" title="Довжина гами">
@@ -141,7 +141,7 @@
                                 </div>
                             </div>
 
-                            <!-- KEY2 — довжина гами для ІКГ -->
+                            <!-- KEY2: gamma length for the ICG -->
                             <div id="key2Block" style="display:none">
                                 <label class="form-label fw-medium">Довжина гами</label>
                                 <input type="number" name="key2" id="key2Input"
@@ -152,7 +152,7 @@
                                 </div>
                             </div>
 
-                            <!-- OPERATION — тільки для gamma режиму -->
+                            <!-- OPERATION: available only in Gamma mode -->
                             <div id="operationBlock">
                                 <label class="form-label fw-medium">Операція</label>
                                 <div class="operation-cards-grid">

@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/cipher/GammaCipherService.java
 package ua.edu.cryptolab.service.cipher;
 
 import org.springframework.stereotype.Service;
@@ -23,7 +22,6 @@ import java.util.Random;
  *
  * Key (gamma) format in request.key:
  *   Ukrainian letters, same length as input text (spaces preserved separately).
- *   Example: "ЖУРИХИН"
  */
 @Service("gammaCipherService")
 public class GammaCipherService implements CipherService {

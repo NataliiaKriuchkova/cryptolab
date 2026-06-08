@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/controller/Lab3Controller.java
 package ua.edu.cryptolab.controller;
 
 import lombok.RequiredArgsConstructor;
@@ -42,12 +41,12 @@ public class Lab3Controller extends BaseLabController {
 
         CipherResult result = switch (mode) {
 
-            // ── Завдання 1: XOR-шифрування гамою ─────────────────
+            // ── Task 1: Gamma XOR Encryption ─────────────────
             case "gamma" -> "encrypt".equals(operation)
                     ? gammaCipherService.encrypt(request)
                     : gammaCipherService.decrypt(request);
 
-            // ── Завдання 2: Інверсний конгруентний генератор ──────
+            // ── Task 2: Inversive Congruential Generator ──────
             case "icg" -> icgService.generate(request);
 
             default -> CipherResult.error("Невідомий режим: " + mode);
