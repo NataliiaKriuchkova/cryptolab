@@ -24,7 +24,7 @@
             </div>
         </div>
 
-        <!-- ══ ЄДИНА ФОРМА (шифр + дешифр + аналіз) ══════════════════ -->
+        <!-- ══ SINGLE FORM (encryption + decryption + analysis) ══════════════════ -->
         <form action="/lab4/process" method="post" id="mainForm"
               enctype="multipart/form-data">
 
@@ -57,7 +57,7 @@
 
             <div class="row g-4">
 
-                <!-- ══ ЛІВА ПАНЕЛЬ ══════════════════════════════════════ -->
+                <!-- ══ LEFT PANEL ══════════════════════════════════════ -->
                 <div class="col-lg-6">
 
                     <!-- CIPHER: поле вводу тексту -->
@@ -85,7 +85,7 @@
                         </div>
                     </div>
 
-                    <!-- ANALYZE: теоретична довідка про РСЛЗЗ -->
+                    <!-- ANALYZE: theoretical information about LFSR -->
                     <div class="card border-0 shadow-sm h-100" id="theoryPanel" style="display:none">
                         <div class="card-header bg-transparent">
                             <span class="fw-semibold">
@@ -124,7 +124,7 @@
 
                 </div><!-- /.col-lg-6 left -->
 
-                <!-- ══ ПРАВА ПАНЕЛЬ: ПАРАМЕТРИ ══════════════════════════ -->
+                <!-- ══ RIGHT PANEL: PARAMETERS ══════════════════════════ -->
                 <div class="col-lg-6">
                     <div class="card border-0 shadow-sm h-100">
                         <div class="card-header bg-transparent">
@@ -134,7 +134,7 @@
                         </div>
                         <div class="card-body d-flex flex-column gap-3">
 
-                            <!-- Початковий стан РСЛЗЗ -->
+                            <!-- Initial LFSR state -->
                             <div>
                                 <label class="form-label fw-medium" id="stateLabel">
                                     Початковий стан РСЛЗЗ (12 біт)
@@ -147,17 +147,17 @@
                                            placeholder="100110000101"
                                            maxlength="12"
                                            th:value="${request != null ? request.key : ''}">
-                                    <!-- Завантажити стан із файлу -->
+                                    <!-- Load state from file -->
                                     <button class="btn btn-outline-secondary" type="button"
                                             title="Завантажити стан із .txt файлу"
                                             onclick="document.getElementById('stateFile').click()">
                                         <i class="bi bi-upload"></i>
                                     </button>
-                                    <!-- Згенерувати -->
+                                    <!-- Generate -->
                                     <button class="btn btn-outline-secondary" type="button"
                                             title="Згенерувати випадковий стан"
                                             onclick="generateState()">🎲</button>
-                                    <!-- Зберегти стан у файл -->
+                                    <!-- Save state to file -->
                                     <button class="btn btn-outline-primary" type="button"
                                             title="Зберегти стан у файл"
                                             onclick="saveStateToFile()">
@@ -172,7 +172,7 @@
                                 </div>
                             </div>
 
-                            <!-- Візуалізація регістру -->
+                            <!-- Register visualization -->
                             <div>
                                 <label class="form-label fw-medium">Стан регістру</label>
                                 <div id="registerViz" class="bit-register">
@@ -184,7 +184,7 @@
                                 </small>
                             </div>
 
-                            <!-- Операція (тільки для cipher) -->
+                            <!-- Operation (cipher mode only) -->
                             <div id="operationBlock">
                                 <label class="form-label fw-medium">Операція</label>
                                 <div class="operation-cards-grid">
@@ -211,7 +211,7 @@
                                 </div>
                             </div>
 
-                            <!-- Кнопки -->
+                            <!-- Buttons -->
                             <div class="mt-auto d-grid gap-2">
                                 <button type="submit" class="btn btn-primary btn-lg">
                                     <i class="bi bi-play-fill me-2"></i>
@@ -231,7 +231,7 @@
 
             </div><!-- /.row -->
 
-            <!-- ══ РЕЗУЛЬТАТ ════════════════════════════════════════════ -->
+            <!-- ══ RESULT ════════════════════════════════════════════ -->
             <div th:if="${result}" class="mt-4">
 
                 <!-- ERROR -->
@@ -244,7 +244,7 @@
                 <!-- SUCCESS -->
                 <div th:if="${result.success}" class="row g-4">
 
-                    <!-- Результат -->
+                    <!-- Result -->
                     <div class="col-12">
                         <div class="card border-0 shadow-sm result-card">
                             <div class="card-header bg-transparent">
@@ -256,7 +256,7 @@
                                                th:text="${result.timestamp}"></small>
                                     </span>
                                     <div class="d-flex gap-2 flex-wrap">
-                                        <!-- Перемикач форматів — тільки при шифруванні -->
+                                        <!-- Format selector — encryption only -->
                                         <div class="btn-group btn-group-sm" id="fmtBtns"
                                              th:if="${request != null and request.operation == 'encrypt'}">
                                             <button type="button" class="btn btn-outline-secondary active"
@@ -279,7 +279,7 @@
                             </div>
                             <div class="card-body">
 
-                                <!-- ШИФРУВАННЯ: HEX / BIN / Символи -->
+                                <!-- ENCRYPTION: HEX / BIN / Characters -->
                                 <th:block th:if="${request != null and request.operation == 'encrypt'}">
                                     <div id="view-hex">
                                         <div class="text-muted small mb-1">Шістнадцятковий (HEX) формат:</div>
@@ -302,7 +302,7 @@
                                     </div>
                                 </th:block>
 
-                                <!-- ДЕШИФРУВАННЯ: просто текст -->
+                                <!-- DECRYPTION: plain text -->
                                 <th:block th:if="${request != null and request.operation == 'decrypt'}">
                                     <div class="text-muted small mb-1">Розшифрований текст:</div>
                                     <textarea id="resultText"
@@ -311,7 +311,7 @@
                                               th:text="${result.outputText}"></textarea>
                                 </th:block>
 
-                                <!-- ДОСЛІДЖЕННЯ: перші біти гами -->
+                                <!-- ANALYSIS: first keystream bits -->
                                 <th:block th:if="${request == null or (request.operation != 'encrypt' and request.operation != 'decrypt')}">
                                     <div class="text-muted small mb-1">Згенерована послідовність (перші 64 біти гами):</div>
                                     <textarea id="resultText"
@@ -324,7 +324,7 @@
                         </div>
                     </div>
 
-                    <!-- Покроковий розбір -->
+                    <!-- Step-by-step breakdown -->
                     <div class="col-12"
                          th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
                         <div class="card border-0 shadow-sm">
@@ -362,7 +362,7 @@
 
 <div th:replace="~{layout :: scripts}"></div>
 
-<!-- Сирий HEX-результат для JS конвертації -->
+<!-- Raw HEX result for JavaScript conversion -->
 <span id="rawHex" class="d-none"
       th:text="${result != null and result.success ? result.outputText : ''}"></span>
 
@@ -370,7 +370,7 @@
     'use strict';
 
     // ══════════════════════════════════════════════════
-    // ПЕРЕМИКАННЯ ВКЛАДОК
+    // TAB SWITCHING
     // ══════════════════════════════════════════════════
 
     function setMode(mode, btn) {
@@ -409,7 +409,7 @@
     }
 
     // ══════════════════════════════════════════════════
-    // ГЕНЕРАЦІЯ СТАНУ РСЛЗЗ
+    // LFSR STATE GENERATION
     // ══════════════════════════════════════════════════
 
     function generateState() {
@@ -422,7 +422,7 @@
     }
 
     // ══════════════════════════════════════════════════
-    // ВІЗУАЛІЗАЦІЯ РЕГІСТРУ (тапи позначені червоним)
+    // REGISTER VISUALIZATION (taps highlighted in red)
     // ══════════════════════════════════════════════════
 
     const TAP_IDX = new Set([0, 6, 8, 11]); // індекси тапів 0-based зліва
@@ -451,7 +451,7 @@
     }
 
     // ══════════════════════════════════════════════════
-    // ЗАВАНТАЖЕННЯ / ЗБЕРЕЖЕННЯ ФАЙЛІВ
+    // FILE UPLOAD / SAVE
     // ══════════════════════════════════════════════════
 
     function loadFileToTextarea(fileInput) {
@@ -505,7 +505,7 @@
     }
 
     // ══════════════════════════════════════════════════
-    // ПЕРЕМИКАЧ ФОРМАТІВ HEX / BIN / Символи
+    // FORMAT SELECTOR: HEX / BIN / Characters
     // ══════════════════════════════════════════════════
 
     function hexToBin(hex) {
@@ -536,7 +536,7 @@
     }
 
     // ══════════════════════════════════════════════════
-    // ОПЕРАЦІЯ ТА SWAP
+    // OPERATION AND SWAP
     // ══════════════════════════════════════════════════
 
     function selectOp(op) {
@@ -554,7 +554,7 @@
     }
 
     // ══════════════════════════════════════════════════
-    // ІНІЦІАЛІЗАЦІЯ
+    // INITIALIZATION
     // ══════════════════════════════════════════════════
 
     document.addEventListener('DOMContentLoaded', () => {

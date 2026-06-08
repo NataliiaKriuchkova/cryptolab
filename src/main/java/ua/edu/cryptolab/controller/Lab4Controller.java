@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/controller/Lab4Controller.java
 package ua.edu.cryptolab.controller;
 
 import lombok.RequiredArgsConstructor;
@@ -19,11 +18,12 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Lab4Controller — РСЛЗЗ (LFSR), Лабораторна робота №4.
- *
- * GET  /lab4           — порожня сторінка
- * POST /lab4/process   — шифрування / дешифрування (textarea або файл)
- * POST /lab4/analyze   — дослідження РСЛЗЗ (пункт 2, зі *)
+ * Lab4Controller — LFSR (Linear Feedback Shift Register),
+ * Laboratory Work #4.
+ * <p>
+ * GET  /lab4          - displays an empty page
+ * POST /lab4/process  - encryption/decryption (text area or file)
+ * POST /lab4/analyze  - LFSR analysis (Task 2, optional *)
  */
 @Controller
 @RequestMapping("/lab4")
@@ -33,7 +33,7 @@ public class Lab4Controller extends BaseLabController {
     private final LfsrService lfsrService;
 
     // ==================================================
-    // GET — порожня сторінка
+    //GET — empty page
     // ==================================================
 
     @GetMapping
@@ -43,20 +43,20 @@ public class Lab4Controller extends BaseLabController {
     }
 
     // ==================================================
-    // POST /process — шифрування / дешифрування
-    // Підтримує як textarea (inputText), так і файл (textFile).
+    // POST /process — encryption / decryption
+    // Supports both textarea input (inputText) and file upload (textFile).
     // ==================================================
 
     @PostMapping("/process")
     public String process(
-            @RequestParam(defaultValue = "")  String inputText,
-            @RequestParam(required = false)   MultipartFile textFile,
-            @RequestParam(defaultValue = "")  String initialState,
-            @RequestParam(required = false)   MultipartFile stateFile,
+            @RequestParam(defaultValue = "") String inputText,
+            @RequestParam(required = false) MultipartFile textFile,
+            @RequestParam(defaultValue = "") String initialState,
+            @RequestParam(required = false) MultipartFile stateFile,
             @RequestParam(defaultValue = "encrypt") String operation,
             Model model) {
 
-        // ── Читаємо текст: файл пріоритетніший за textarea ───────────
+        // ── Read input text: uploaded file takes precedence over textarea input. ───────────
         String text = inputText;
         if (textFile != null && !textFile.isEmpty()) {
             try {
@@ -68,7 +68,7 @@ public class Lab4Controller extends BaseLabController {
             }
         }
 
-        // ── Читаємо стан: файл пріоритетніший за поле ────────────────
+        // ── Read state: uploaded file takes precedence over the input field. ────────────────
         String state = initialState.trim();
         if (stateFile != null && !stateFile.isEmpty()) {
             try {
@@ -95,7 +95,7 @@ public class Lab4Controller extends BaseLabController {
     }
 
     // ==================================================
-    // POST /analyze — дослідження РСЛЗЗ (пункт 2)
+    // POST /analyze — LFSR analysis (Task 2)
     // ==================================================
 
     @PostMapping("/analyze")

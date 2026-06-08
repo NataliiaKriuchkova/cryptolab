@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/cipher/LfsrService.java
 package ua.edu.cryptolab.service.cipher;
 
 import org.springframework.stereotype.Service;
@@ -9,74 +8,88 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * LFSR (Linear Feedback Shift Register) — Регістр зсуву з лінійним зворотним зв'язком.
- * Лабораторна робота №4, Варіант 6.
- *
- * Варіант 6: поліном x¹² + x⁶ + x⁴ + x + 1
- * Зв'язки (позиції зворотного зв'язку, нумерація з 0): біти 12, 6, 4, 1, 0
- * Нові вхідний біт: b_new = b[11] ⊕ b[5] ⊕ b[3] ⊕ b[0] (нумерація з 0 від старшого до молодшого)
- *
- * Алгоритм на кожному кроці:
- *   1. Виводити молодший (правий) біт регістру — це біт гами
- *   2. Обчислити новий вхідний біт = XOR вибраних позицій
- *   3. Зсунути регістр вправо на 1 позицію
- *   4. Вставити новий біт у крайню ліву (старшу) позицію
- *
- * Шифрування / дешифрування (симетрично): C_i = P_i XOR gamma_i (по байтах)
- *
- * Режими (request.mode):
- *   "encrypt" — шифрування тексту
- *   "decrypt" — дешифрування тексту
- *   "analyze" — дослідження РСЛЗЗ (пункт 2 завдання)
+ * LFSR (Linear Feedback Shift Register).
+ * Laboratory Work #4, Variant 6.
+ * <p>
+ * Variant 6: polynomial x¹² + x⁶ + x⁴ + x + 1
+ * Feedback taps (zero-based indexing): bits 12, 6, 4, 1, 0
+ * New input bit: b_new = b[11] ⊕ b[5] ⊕ b[3] ⊕ b[0]
+ * (zero-based indexing from the most significant bit to the least significant bit)
+ * <p>
+ * Algorithm for each step:
+ * 1. Output the least significant (rightmost) register bit as the keystream bit
+ * 2. Compute the new input bit as XOR of the selected tap positions
+ * 3. Shift the register right by one position
+ * 4. Insert the new bit into the leftmost (most significant) position
+ * <p>
+ * Encryption / decryption (symmetric): C_i = P_i XOR gamma_i (byte-wise)
+ * <p>
+ * Modes (request.mode):
+ * "encrypt" — encrypt text
+ * "decrypt" — decrypt text
+ * "analyze" — LFSR analysis (Task 2)
  */
 @Service("lfsrService")
 public class LfsrService implements CipherService {
 
-    // ── Варіант 6: x¹² + x⁶ + x⁴ + x + 1 ──────────────────────────────────
-    // Ступені полінома крім x^0 і x^n: 12, 6, 4, 1
-    // В регістрі довжиною n=12 позиції нумеруються [0..11] від старшого до молодшого.
-    // Новий вхідний біт: b[11] ⊕ b[5] ⊕ b[3] ⊕ b[0]
-    // (позиції = n - ступінь: 12-1=11, 12-6=6→5 некоректно; детальніше нижче)
+    // ── Variant 6: x¹² + x⁶ + x⁴ + x + 1 ──────────────────────────────────
+    // Polynomial degrees excluding x^0 and x^n: 12, 6, 4, 1
+    // In a register of length n = 12, positions are indexed [0..11]
+    // from the most significant bit to the least significant bit.
+    // New input bit: b[11] ⊕ b[5] ⊕ b[3] ⊕ b[0]
+    // (positions = n - degree: 12-1=11, 12-6=6→5 is incorrect;
+    // see detailed explanation below)
     //
-    // Поліном: x^12 + x^6 + x^4 + x^1 + 1
-    // Регістр: [b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0]  (b11=старший, b0=молодший)
-    // Вхідний біт рахується як XOR позицій, що відповідають ненульовим коефіцієнтам КРІМ x^0 і x^n:
-    //   ступінь 1  → позиція b1  (індекс 1 з правого краю, тобто index 1)
-    //   ступінь 4  → позиція b4  (індекс 4 з правого краю)
-    //   ступінь 6  → позиція b6  (індекс 6 з правого краю)
-    //   ступінь 12 → позиція b11 (старший біт, виходить за межі, тому: новий=XOR зв'язків)
+    // Polynomial: x^12 + x^6 + x^4 + x^1 + 1
+    // Register: [b11, b10, b9, b8, b7, b6, b5, b4, b3, b2, b1, b0]
+    // (b11 = most significant, b0 = least significant)
     //
-    // Стандартна конвенція (Галуа ЛРЗЗ): нумерація зліва направо b[0]..b[n-1]:
-    //   новий вхідний біт b_in = b[n-1] ⊕ b[n-1-5] ⊕ b[n-1-3] ⊕ b[n-1-11]
-    //   = b[11] ⊕ b[6] ⊕ b[8] ... (плутанина через різні конвенції)
+    // The input bit is computed as XOR of positions corresponding
+    // to nonzero coefficients EXCLUDING x^0 and x^n:
+    //   degree 1  → position b1 (index 1 from the right)
+    //   degree 4  → position b4 (index 4 from the right)
+    //   degree 6  → position b6 (index 6 from the right)
+    //   degree 12 → position b11 (most significant bit)
     //
-    // Використовуємо просту зрозумілу конвенцію: масив int[] reg[0..n-1],
-    // reg[0] = найстарший (лівий) біт, reg[n-1] = молодший (правий, вихідний).
-    // Зворотній зв'язок за ступенями полінома:
-    //   b_new = reg[n - 6] XOR reg[n - 4] XOR reg[n - 1] XOR reg[n - 12+1-1] ...
+    // Standard LFSR convention: indexing from left to right b[0]..b[n−1]:
+    //   input bit b_in = b[n−1] ⊕ b[n−1−5] ⊕ b[n−1−3] ⊕ b[n−1−11]
+    //   = b[11] ⊕ b[6] ⊕ b[8] ...
+    //   (different conventions often cause confusion)
     //
-    // Найпростіша і однозначна інтерпретація: тапи = ступені - 1 у 0-індексації зліва:
-    //   x^12 → tap = індекс 0 (найстарший, це і є вихід зворотного зв'язку)
-    //   x^6  → tap = 12 - 6 = 6
-    //   x^4  → tap = 12 - 4 = 8
-    //   x^1  → tap = 12 - 1 = 11  (молодший, він же вихідний)
+    // We use a simple and explicit convention:
+    //   int[] reg[0..n−1]
+    //   reg[0]     = most significant (leftmost) bit
+    //   reg[n−1]   = least significant (rightmost, output) bit
+    //
+    // Feedback taps based on polynomial degrees:
+    //   b_new = reg[n − 6] XOR reg[n − 4] XOR reg[n − 1] XOR reg[n − 12 + 1 − 1] ...
+    //
+    // The simplest unambiguous interpretation:
+    //   x^12 → tap index 0  (most significant bit)
+    //   x^6  → tap index 6
+    //   x^4  → tap index 8
+    //   x^1  → tap index 11 (least significant/output bit)
     //
     // b_new = reg[0] XOR reg[6] XOR reg[8] XOR reg[11]
-    // Цей новий біт вставляємо зліва після зсуву вправо.
+    //
+    // The new bit is inserted on the left after shifting the register right.
+    private static final int REGISTER_LENGTH = 12; // n = 12 (polynomial degree)
 
-    private static final int REGISTER_LENGTH = 12; // n=12 (ступінь полінома)
-
-    // Індекси тапів (0-based, зліва направо): з полінома x^12 + x^6 + x^4 + x^1 + 1
-    // Тап для x^k → індекс = 12 - k  (але x^12 → використовуємо reg[0], x^0 → константа 1)
+    // Tap indices (0-based, left to right): derived from the polynomial
+    // x^12 + x^6 + x^4 + x^1 + 1
+    // Tap for x^k → index = 12 - k
+    // (for x^12, reg[0] is used; x^0 is the constant term 1)
     private static final int[] TAPS = {0, 6, 8, 11};
     // 12-12=0, 12-6=6, 12-4=8, 12-1=11
 
-    // Для відображення у теоретичній довідці
+    // Used for display in the theoretical description.
     private static final String POLYNOMIAL = "x¹² + x⁶ + x⁴ + x + 1";
     private static final String FEEDBACK_FORMULA = "b_new = reg[0] ⊕ reg[6] ⊕ reg[8] ⊕ reg[11]";
 
     @Override
-    public String getName() { return "РСЛЗЗ (LFSR) — Варіант 6"; }
+    public String getName() {
+        return "РСЛЗЗ (LFSR) — Варіант 6";
+    }
 
     @Override
     public String getDescription() {
@@ -99,7 +112,7 @@ public class LfsrService implements CipherService {
     }
 
     // ==================================================
-    // ENCRYPT — пункт 1 завдання
+    // ENCRYPT — Task 1
     // ==================================================
 
     @Override
@@ -108,7 +121,7 @@ public class LfsrService implements CipherService {
     }
 
     // ==================================================
-    // DECRYPT — пункт 3 завдання (симетричний XOR)
+    // DECRYPT — Task 3 (symmetric XOR)
     // ==================================================
 
     @Override
@@ -117,11 +130,11 @@ public class LfsrService implements CipherService {
     }
 
     // ==================================================
-    // ANALYZE — пункт 2 завдання (зі *)
+    // ANALYZE — Task 2 (marked with *)
     // ==================================================
 
     public CipherResult analyze(CipherRequest request) {
-        // Витягуємо початковий стан
+        // Extract the initial state.
         String stateStr = request.getInputText();
         if (stateStr == null || stateStr.isBlank())
             return CipherResult.error("Введіть початковий стан регістру");
@@ -139,7 +152,7 @@ public class LfsrService implements CipherService {
         steps.add("Початковий стан: " + stateToString(reg));
         steps.add("─".repeat(60));
 
-        // ── Генерація послідовності до знаходження циклу ────────────
+        // ── Generate the sequence until a cycle is detected. ────────────
         steps.add("КРОК 1 — Генерація послідовності та визначення періоду:");
         steps.add("");
         steps.add(String.format("%-5s %-16s %-10s %-12s", "Крок", "Стан регістру", "Вих.біт", "Вх.біт (new)"));
@@ -156,7 +169,7 @@ public class LfsrService implements CipherService {
             int newBit = computeNewBit(currentReg);
             String stateStr2 = stateToString(currentReg);
 
-            if (step < 50) { // показуємо перші 50 рядків у таблиці
+            if (step < 50) { // Display the first 50 rows in the table.
                 steps.add(String.format("%-5d %-16s %-10d %-12d",
                         step, stateStr2, outputBit, newBit));
             } else if (step == 50) {
@@ -166,7 +179,7 @@ public class LfsrService implements CipherService {
             gammaBits.add(String.valueOf(outputBit));
             shiftRight(currentReg, newBit);
 
-            // Перевірка повернення до початкового стану → знайшли період
+            // Check whether the register has returned to its initial state → period detected.
             if (statesEqual(currentReg, initState)) {
                 period = step + 1;
                 break;
@@ -175,7 +188,7 @@ public class LfsrService implements CipherService {
 
         steps.add("─".repeat(60));
 
-        // ── Результат пошуку периоду ─────────────────────────────────
+        // ── РPeriod search result. ─────────────────────────────────
         steps.add("КРОК 2 — Визначення періоду:");
         if (period > 0) {
             int maxPeriod = (1 << n) - 1; // 2^n - 1
@@ -192,7 +205,7 @@ public class LfsrService implements CipherService {
         }
         steps.add("─".repeat(60));
 
-        // ── Генерована послідовність ─────────────────────────────────
+        // ── Generated sequence. ─────────────────────────────────
         String gammaStr = String.join("", gammaBits);
         int actualLen = period > 0 ? period : gammaBits.size();
         String seqDisplay = gammaStr.substring(0, Math.min(actualLen, 64));
@@ -202,14 +215,14 @@ public class LfsrService implements CipherService {
         steps.add("Довжина відображеної послідовності: " + Math.min(actualLen, 64) + " біт");
         steps.add("─".repeat(60));
 
-        // ── Аналіз властивостей (тільки для одного повного циклу) ───
+        // ──  Analysis of sequence properties (for a single complete cycle only) ───
         String onePeriod = period > 0 ? gammaStr.substring(0, period) : gammaStr;
         int periodLen = onePeriod.length();
 
         steps.add("КРОК 4 — Аналіз властивостей послідовності (один повний період):");
         steps.add("");
 
-        // Збалансованість — кількість 0 і 1
+        // Balance property — number of 0s and 1s.
         long ones = onePeriod.chars().filter(c -> c == '1').count();
         long zeros = periodLen - ones;
         steps.add("4.1 ЗБАЛАНСОВАНІСТЬ:");
@@ -226,9 +239,9 @@ public class LfsrService implements CipherService {
         }
         steps.add("");
 
-        // Серії (run properties) — властивість циклічності
+        // Run properties — cyclicity property.
         steps.add("4.2 СЕРІЇ (циклічність):");
-        int[] runCounts = new int[Math.min(periodLen + 1, 20)]; // runCounts[k] = кількість серій довжини k
+        int[] runCounts = new int[Math.min(periodLen + 1, 20)]; // runCounts[k] = number of runs of length k.
         int runLen = 1;
         int totalRuns = 1;
         for (int i = 1; i < periodLen; i++) {
@@ -249,7 +262,8 @@ public class LfsrService implements CipherService {
         }
         steps.add(runsInfo.toString().trim());
 
-        // Для M-послідовності: серій довжини k рівно 2^(n-k-1) (для k < n)
+        // For an m-sequence, the number of runs of length k is exactly
+        // 2^(n - k - 1) for k < n.
         if (period > 0 && period == (1 << n) - 1) {
             steps.add("    Очікувані серії M-послідовності:");
             for (int k = 1; k <= Math.min(n - 1, 6); k++) {
@@ -259,7 +273,7 @@ public class LfsrService implements CipherService {
         }
         steps.add("");
 
-        // Автокореляція — властивість 2-рівневої кореляції
+        // Autocorrelation — two-level correlation property.
         steps.add("4.3 АВТОКОРЕЛЯЦІЯ (перші 10 зсувів):");
         steps.add("    Для M-послідовності: R(0)=1, R(τ)=-1/T при τ≠0");
         steps.add(String.format("    %-8s %-12s %-10s", "Зсув τ", "C(τ)", "Нормована"));
@@ -280,13 +294,13 @@ public class LfsrService implements CipherService {
         }
         steps.add("─".repeat(60));
 
-        // ── Рівномірність (критерій χ²) ─────────────────────────────
+        // ── Uniformity (χ² criterion). ─────────────────────────────
         steps.add("КРОК 5 — Перевірка рівномірності (критерій χ²):");
         steps.add("");
 
-        // Ділимо послідовність на блоки по 4 біти → 16 можливих значень
+        // Divide the sequence into 4-bit blocks → 16 possible values.
         int blockSize = 4;
-        int[] freq = new int[1 << blockSize]; // 16 можливих значень
+        int[] freq = new int[1 << blockSize]; // 16 possible values.
         int blocks = periodLen / blockSize;
 
         if (blocks > 0) {
@@ -307,7 +321,7 @@ public class LfsrService implements CipherService {
             steps.add("    Блоків по " + blockSize + " біти: " + blocks);
             steps.add(String.format("    Очікувана частота кожного значення: %.2f", expectedFreq));
             steps.add(String.format("    Критерій χ² = %.4f", chi2));
-            // Критичне значення χ² для 15 ступенів свободи та p=0.05: 24.996
+            // Critical χ² value for 15 degrees of freedom at p = 0.05: 24.996.
             double chi2Critical = 24.996;
             steps.add("    Критичне значення χ²(15, 0.05) = " + chi2Critical);
             if (chi2 <= chi2Critical) {
@@ -321,7 +335,7 @@ public class LfsrService implements CipherService {
 
         steps.add("─".repeat(60));
 
-        // ── Підсумок ──────────────────────────────────────────────────
+        // ── Summary ──────────────────────────────────────────────────
         steps.add("ПІДСУМОК:");
         steps.add("  Поліном: " + POLYNOMIAL);
         steps.add("  Довжина регістру: " + n + " біт");
@@ -329,13 +343,13 @@ public class LfsrService implements CipherService {
         steps.add("  Знайдений період: " + (period > 0 ? period : "не знайдено"));
         steps.add("  Максимально можливий: " + ((1 << n) - 1));
 
-        // Результат для виводу — перші 64 біти гами
+        // Output result — first 64 keystream bits
         String resultGamma = gammaStr.substring(0, Math.min(64, gammaStr.length()));
         return CipherResult.success(resultGamma, steps);
     }
 
     // ==================================================
-    // GENERATE GAMMA — тільки генерація бітів гами
+    // GENERATE GAMMA — keystream bit generation only
     // ==================================================
 
     public CipherResult generateGamma(String initialState, int bitsCount) {
@@ -366,7 +380,7 @@ public class LfsrService implements CipherService {
     }
 
     // ==================================================
-    // PRIVATE — шифрування/дешифрування
+    // PRIVATE — encryption/decryption
     // ==================================================
 
     private CipherResult crypt(CipherRequest request, String opName) {
@@ -382,18 +396,18 @@ public class LfsrService implements CipherService {
         if (statesAllZero(reg))
             return CipherResult.error("Початковий стан регістру не може бути всіма нулями");
 
-        // Текст
+        // Text
         String text = request.getInputText();
         if (text == null || text.isBlank())
             return CipherResult.error("Текст для " + (opName.equals("ШИФРУВАННЯ") ? "шифрування" : "дешифрування") + " порожній");
 
         boolean isDecrypt = "ДЕШИФРУВАННЯ".equals(opName);
 
-        // ── При дешифруванні вхід — HEX-рядок (результат шифрування).
-        //    При шифруванні — звичайний текст UTF-8.
+        // For decryption, the input is a HEX string (encryption result)
+        // For encryption, the input is plain UTF-8 text
         byte[] inputBytes;
         if (isDecrypt) {
-            // Парсимо HEX рядок виду "B3 8C 4E ..." у байти
+            // Parse a HEX string such as "B3 8C 4E ..." into bytes
             byte[] parsed = parseHex(text.trim());
             if (parsed == null)
                 return CipherResult.error(
@@ -412,7 +426,7 @@ public class LfsrService implements CipherService {
         steps.add("Довжина тексту: " + inputBytes.length + " байт");
         steps.add("─".repeat(70));
 
-        // ── Генерація гами (по байтах: 8 бітів на байт) ─────────────
+        // ── Keystream generation (byte-wise: 8 bits per byte) ─────────────
         steps.add("КРОК 1 — Генерація гами РСЛЗЗ (по байтах):");
         steps.add("");
 
@@ -420,7 +434,7 @@ public class LfsrService implements CipherService {
         int[] workReg = reg.clone();
         List<String> gammaHex = new ArrayList<>();
 
-        // Генеруємо стільки байт, скільки потрібно
+        // Generate as many bytes as required
         for (int b = 0; b < inputBytes.length; b++) {
             int gammaByte = 0;
             for (int bit = 7; bit >= 0; bit--) { // MSB first
@@ -436,7 +450,7 @@ public class LfsrService implements CipherService {
         steps.add("Гама (HEX): " + String.join(" ", gammaHex));
         steps.add("");
 
-        // ── XOR тексту з гамою ───────────────────────────────────────
+        // ── XOR the text with the keystream ───────────────────────────────────────
         steps.add("КРОК 2 — XOR тексту з гамою (по байтах):");
         steps.add("");
         steps.add(String.format("%-5s %-12s %-12s %-12s %-12s %-12s",
@@ -444,11 +458,11 @@ public class LfsrService implements CipherService {
         steps.add("─".repeat(70));
 
         byte[] outputBytes = new byte[inputBytes.length];
-        // Показуємо перші 20 байт детально
+        // Display the first 20 bytes in detail
         int showLimit = Math.min(inputBytes.length, 20);
 
         for (int i = 0; i < inputBytes.length; i++) {
-            int inByte  = inputBytes[i] & 0xFF;
+            int inByte = inputBytes[i] & 0xFF;
             int gamByte = gammBytes[i] & 0xFF;
             int outByte = inByte ^ gamByte;
             outputBytes[i] = (byte) outByte;
@@ -468,10 +482,10 @@ public class LfsrService implements CipherService {
 
         steps.add("─".repeat(70));
 
-        // ── Форматування результату ──────────────────────────────────
-        StringBuilder binInput  = new StringBuilder();
+        // ── Result formatting ──────────────────────────────────
+        StringBuilder binInput = new StringBuilder();
         StringBuilder binOutput = new StringBuilder();
-        StringBuilder hexInput  = new StringBuilder();
+        StringBuilder hexInput = new StringBuilder();
         StringBuilder hexOutput = new StringBuilder();
 
         for (int i = 0; i < inputBytes.length; i++) {
@@ -487,7 +501,7 @@ public class LfsrService implements CipherService {
         steps.add("");
 
         if (isDecrypt) {
-            // Вхід — HEX зашифрованих байт; результат — розшифрований UTF-8 текст
+            // Input — HEX-encoded encrypted bytes; output — decrypted UTF-8 text
             String decryptedText = new String(outputBytes, java.nio.charset.StandardCharsets.UTF_8);
             steps.add("── ВХІДНИЙ ТЕКСТ (зашифрований) ──");
             steps.add("HEX:        " + hexInput.toString().trim());
@@ -499,10 +513,10 @@ public class LfsrService implements CipherService {
             steps.add("BIN:        " + binOutput.toString().trim());
             steps.add("─".repeat(70));
             steps.add("Підсумок: " + opName + " завершено. " + inputBytes.length + " байт оброблено.");
-            // Результат для відображення у полі — розшифрований текст
+            // Result for display in the field — decrypted text
             return CipherResult.success(decryptedText, steps);
         } else {
-            // Шифрування: вхід — UTF-8 текст; результат — HEX
+            // Encryption: input — UTF-8 text; output — HEX
             steps.add("── ВХІДНИЙ ТЕКСТ ──");
             steps.add("Символьний: " + text);
             steps.add("HEX:        " + hexInput.toString().trim());
@@ -513,7 +527,7 @@ public class LfsrService implements CipherService {
             steps.add("BIN:        " + binOutput.toString().trim());
             steps.add("─".repeat(70));
             steps.add("Підсумок: " + opName + " завершено. " + inputBytes.length + " байт оброблено.");
-            // Результат для відображення у полі — HEX
+            // Result for display in the field — HEX
             return CipherResult.success(hexOutput.toString().trim(), steps);
         }
     }
@@ -523,9 +537,9 @@ public class LfsrService implements CipherService {
     // ==================================================
 
     /**
-     * Обчислює новий вхідний (лівий) біт за поліномом варіанту 6.
-     * Регістр: reg[0]=старший, reg[n-1]=молодший.
-     * Тапи (індекси зворотного зв'язку): {0, 6, 8, 11}
+     * Computes the new input (leftmost) bit according to the Variant 6 polynomial
+     * Register: reg[0] = most significant bit, reg[n-1] = least significant bit
+     * Feedback tap indices: {0, 6, 8, 11}
      */
     int computeNewBit(int[] reg) {
         int result = 0;
@@ -536,11 +550,11 @@ public class LfsrService implements CipherService {
     }
 
     /**
-     * Зсуває регістр вправо на 1 позицію і вставляє newBit зліва.
+     * Shifts the register right by one position and inserts newBit on the left
      */
     void shiftRight(int[] reg, int newBit) {
         int n = reg.length;
-        // Зсув: кожен елемент зсувається на одну позицію вправо
+        // Shift: move each element one position to the right
         System.arraycopy(reg, 0, reg, 1, n - 1);
         reg[0] = newBit;
     }
@@ -550,16 +564,16 @@ public class LfsrService implements CipherService {
     // ==================================================
 
     /**
-     * Парсить рядок з '0' і '1' у масив int[REGISTER_LENGTH].
-     * Доповнює нулями зліва якщо рядок коротший.
-     * Повертає null якщо рядок містить некоректні символи.
+     * Parses a string of '0' and '1' characters into an int[REGISTER_LENGTH] array
+     * Pads with leading zeros if the string is shorter
+     * Returns null if the string contains invalid characters
      */
     int[] parseState(String s) {
         String cleaned = s.replaceAll("[^01]", "");
         if (cleaned.isEmpty() || cleaned.length() > REGISTER_LENGTH) return null;
 
         int[] reg = new int[REGISTER_LENGTH];
-        // Вирівнювання: якщо рядок коротший — доповнюємо нулями зліва
+        // Alignment: if the string is shorter, pad it with leading zeros
         int offset = REGISTER_LENGTH - cleaned.length();
         for (int i = 0; i < cleaned.length(); i++) {
             reg[offset + i] = cleaned.charAt(i) - '0';
@@ -585,16 +599,28 @@ public class LfsrService implements CipherService {
     }
 
     // ==================================================
-    // ACCESSORS для HTML
+    // ACCESSORS for HTML
     // ==================================================
 
-    public int getRegisterLength() { return REGISTER_LENGTH; }
-    public String getPolynomial()  { return POLYNOMIAL; }
-    public String getFeedbackFormula() { return FEEDBACK_FORMULA; }
-    public int[] getTaps() { return TAPS; }
+    public int getRegisterLength() {
+        return REGISTER_LENGTH;
+    }
+
+    public String getPolynomial() {
+        return POLYNOMIAL;
+    }
+
+    public String getFeedbackFormula() {
+        return FEEDBACK_FORMULA;
+    }
+
+    public int[] getTaps() {
+        return TAPS;
+    }
+
     /**
-     * Парсить HEX-рядок виду "B3 8C 4E ..." або "B38C4E..." у масив байт.
-     * Повертає null якщо рядок не є валідним HEX.
+     * Parses a HEX string such as "B3 8C 4E ..." or "B38C4E..." into a byte array
+     * Returns null if the string is not valid HEX
      */
     private byte[] parseHex(String hex) {
         String clean = hex.replaceAll("\\s+", "").toUpperCase();
@@ -607,6 +633,4 @@ public class LfsrService implements CipherService {
         }
         return result;
     }
-
-
 }
