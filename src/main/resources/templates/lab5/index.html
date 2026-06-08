@@ -43,7 +43,7 @@
         </div>
 
         <!-- ══════════════════════════════════════════════════════════
-             ШИФРУВАННЯ
+             ENCRYPTION
              ══════════════════════════════════════════════════════════ -->
         <form action="/lab5/encrypt" method="post"
               enctype="multipart/form-data" id="encryptForm">
@@ -51,7 +51,7 @@
             <div id="panel-encrypt">
                 <div class="row g-4">
 
-                    <!-- Ліва: текст -->
+                    <!-- Left: text -->
                     <div class="col-lg-6">
                         <div class="card border-0 shadow-sm h-100">
                             <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
@@ -81,7 +81,7 @@
                         </div>
                     </div>
 
-                    <!-- Права: параметри шифрування -->
+                    <!-- Right: encryption parameters -->
                     <div class="col-lg-6">
                         <div class="card border-0 shadow-sm h-100">
                             <div class="card-header bg-transparent">
@@ -91,7 +91,7 @@
                             </div>
                             <div class="card-body d-flex flex-column gap-3">
 
-                                <!-- p та q в одному рядку -->
+                                <!-- p and q on the same row -->
                                 <div class="row g-2">
                                     <div class="col-6">
                                         <label class="form-label fw-medium">Просте число p</label>
@@ -113,7 +113,7 @@
                                     </div>
                                 </div>
 
-                                <!-- Обчислені n та φ(n) — readonly -->
+                                <!-- Calculated n and φ(n) — read-only -->
                                 <div class="row g-2">
                                     <div class="col-6">
                                         <label class="form-label fw-medium">n = p × q</label>
@@ -144,13 +144,13 @@
                                     </div>
                                 </div>
 
-                                <!-- Робота з ключами -->
+                                <!-- Key management -->
                                 <div class="border rounded p-2" style="font-size:13px;">
                                     <div class="fw-medium mb-2">
                                         <i class="bi bi-key me-1"></i>Робота з ключами:
                                     </div>
 
-                                    <!-- Завантажити відкритий ключ -->
+                                    <!-- Upload public key -->
                                     <div class="mb-2">
                                         <div class="text-muted mb-1">Завантажити відкритий ключ із файлу:</div>
                                         <label class="btn btn-sm btn-outline-primary w-100 mb-0">
@@ -165,7 +165,7 @@
 
                                     <hr class="my-2">
 
-                                    <!-- Зберегти ключі -->
+                                    <!-- Save keys -->
                                     <div class="text-muted mb-1">Зберегти ключі у файли:</div>
                                     <div class="d-flex gap-2 flex-wrap">
                                         <button type="button" class="btn btn-sm btn-outline-success"
@@ -179,7 +179,7 @@
                                     </div>
                                 </div>
 
-                                <!-- Кнопки -->
+                                <!-- Buttons -->
                                 <div class="mt-auto d-grid gap-2">
                                     <button type="submit" class="btn btn-success btn-lg">
                                         <i class="bi bi-lock-fill me-2"></i>Зашифрувати
@@ -199,7 +199,7 @@
         </form>
 
         <!-- ══════════════════════════════════════════════════════════
-             ДЕШИФРУВАННЯ
+             DECRYPTION
              ══════════════════════════════════════════════════════════ -->
         <form action="/lab5/decrypt" method="post"
               enctype="multipart/form-data" id="decryptForm">
@@ -207,7 +207,7 @@
             <div id="panel-decrypt" class="d-none">
                 <div class="row g-4">
 
-                    <!-- Ліва: шифротекст -->
+                    <!-- Left: ciphertext -->
                     <div class="col-lg-6">
                         <div class="card border-0 shadow-sm h-100">
                             <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
@@ -232,7 +232,7 @@
                         </div>
                     </div>
 
-                    <!-- Права: ключі дешифрування -->
+                    <!-- Right: decryption keys -->
                     <div class="col-lg-6">
                         <div class="card border-0 shadow-sm h-100">
                             <div class="card-header bg-transparent">
@@ -266,8 +266,8 @@
                                             <i class="bi bi-upload"></i>
                                         </button>
                                     </div>
-                                    <!-- Прихований file input — не відправляється на сервер,
-                                         тільки зчитується JS і заповнює поля n та d -->
+                                    <!-- Hidden file input — not submitted to the server;
+                                         used only by JavaScript to read the file and populate the n and d fields -->
                                     <input type="file" id="keyFileInput"
                                            accept=".txt" class="d-none"
                                            onchange="loadKeyFromFile(this)">
@@ -276,7 +276,7 @@
                                     </div>
                                 </div>
 
-                                <!-- Кнопки -->
+                                <!-- Buttons -->
                                 <div class="mt-auto d-grid gap-2">
                                     <button type="submit" class="btn btn-warning btn-lg">
                                         <i class="bi bi-unlock-fill me-2"></i>Дешифрувати
@@ -295,7 +295,7 @@
             </div>
         </form>
 
-        <!-- ══ РЕЗУЛЬТАТ ════════════════════════════════════════════════ -->
+        <!-- ══ RESULT ════════════════════════════════════════════════ -->
         <div th:if="${result}" class="mt-4">
 
             <!-- ERROR -->
@@ -342,7 +342,7 @@
                     </div>
                 </div>
 
-                <!-- Покроковий розбір -->
+                <!-- Step-by-step breakdown -->
                 <div class="col-12"
                      th:if="${result.steps != null and !#lists.isEmpty(result.steps)}">
                     <div class="card border-0 shadow-sm">
@@ -382,7 +382,7 @@
     'use strict';
 
     // ══════════════════════════════════════════════
-    // ПЕРЕМИКАННЯ РЕЖИМІВ
+    // MODE SWITCHING
     // ══════════════════════════════════════════════
 
     function setMode(mode, btn) {
@@ -395,7 +395,7 @@
     }
 
     // ══════════════════════════════════════════════
-    // ОБЧИСЛЕННЯ n та φ(n) при зміні p, q
+    // Calculate n and φ(n) when p or q changes
     // ══════════════════════════════════════════════
 
     function updatePhi() {
@@ -408,7 +408,7 @@
     }
 
     // ══════════════════════════════════════════════
-    // ГЕНЕРАЦІЯ e
+    // Generate e
     // ══════════════════════════════════════════════
 
     async function generateE() {
@@ -426,7 +426,7 @@
     }
 
     // ══════════════════════════════════════════════
-    // ЗАВАНТАЖЕННЯ ФАЙЛІВ
+    // FILE UPLOAD
     // ══════════════════════════════════════════════
 
     function loadFileTo(fileInput, textareaId) {
@@ -510,7 +510,7 @@
     }
 
     // ══════════════════════════════════════════════
-    // ЗБЕРЕЖЕННЯ КЛЮЧІВ
+    // KEY SAVING
     // ══════════════════════════════════════════════
 
     function savePublicKey() {
@@ -556,7 +556,7 @@
     }
 
     // ══════════════════════════════════════════════
-    // ЗБЕРЕЖЕННЯ РЕЗУЛЬТАТУ
+    // SAVE RESULT
     // ══════════════════════════════════════════════
 
     function downloadResultToFile() {
@@ -575,7 +575,7 @@
     }
 
     // ══════════════════════════════════════════════
-    // ІНІЦІАЛІЗАЦІЯ
+    // INITIALIZATION
     // ══════════════════════════════════════════════
 
     document.addEventListener('DOMContentLoaded', () => {

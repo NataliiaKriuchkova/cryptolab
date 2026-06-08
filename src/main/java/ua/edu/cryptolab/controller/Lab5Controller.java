@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/controller/Lab5Controller.java
 package ua.edu.cryptolab.controller;
 
 import lombok.RequiredArgsConstructor;
@@ -19,12 +18,12 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Lab5Controller — RSA, Лабораторна робота №5.
+ * Lab5Controller — RSA, Laboratory Work No. 5.
  *
- * GET  /lab5             — порожня сторінка
- * POST /lab5/encrypt     — шифрування (textarea або файл)
- * POST /lab5/decrypt     — дешифрування (textarea або файл)
- * GET  /lab5/generate-e  — генерація випадкового e (JSON)
+ * GET  /lab5             — empty page
+ * POST /lab5/encrypt     — encryption (textarea or file)
+ * POST /lab5/decrypt     — decryption (textarea or file)
+ * GET  /lab5/generate-e  — random e generation (JSON)
  */
 @Controller
 @RequestMapping("/lab5")
@@ -33,7 +32,7 @@ public class Lab5Controller extends BaseLabController {
 
     private final RsaService rsaService;
 
-    // ── GET: порожня сторінка ────────────────────────────────────────
+    // ── GET: empty page ────────────────────────────────────────
     @GetMapping
     public String showPage(Model model) {
         CipherRequest req = emptyRequest();
@@ -53,7 +52,7 @@ public class Lab5Controller extends BaseLabController {
             @RequestParam(defaultValue = "")   String e,
             Model model) {
 
-        // Файл пріоритетніший за textarea
+        // File has higher priority than textarea
         String text = inputText;
         if (textFile != null && !textFile.isEmpty()) {
             try {
@@ -81,7 +80,7 @@ public class Lab5Controller extends BaseLabController {
             @RequestParam(defaultValue = "")    String d,
             Model model) {
 
-        // Файл з шифротекстом
+        // File with ciphertext
         String text = inputText;
         if (textFile != null && !textFile.isEmpty()) {
             try {
@@ -93,7 +92,7 @@ public class Lab5Controller extends BaseLabController {
             }
         }
 
-        // n і d завжди приходять із форми (заповнені або вручну, або через JS після завантаження файлу)
+        // n and d always come from the form (filled either manually or via JS after file upload)
         CipherResult result = rsaService.decrypt(text, n, d);
 
         CipherRequest req = buildDecryptRequest(text, n, d);

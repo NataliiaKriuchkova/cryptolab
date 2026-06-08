@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/asymmetric/RsaService.java
 package ua.edu.cryptolab.service.asymmetric;
 
 import org.springframework.stereotype.Service;
@@ -12,39 +11,39 @@ import java.util.Random;
 /**
  * RSA asymmetric encryption — Lab 5.
  *
- * Варіант 6: p = 13, q = 67
+ * Variant 6: p = 13, q = 67
  *   n    = p × q = 871
  *   φ(n) = (p-1)(q-1) = 792
  *
- * Кодування: порядковий номер літери українського алфавіту (А=0 … Я=32).
- * Решта символів (пробіли, розділові знаки) передаються без змін із маркером #.
+ * Encoding: the ordinal number of a Ukrainian alphabet letter (А=0 … Я=32).
+ * All other characters (spaces, punctuation marks) are passed unchanged with the # marker.
  *
- * Шифрування:  C = M^e mod n
- * Дешифрування: M = C^d mod n
+ * Encryption:  C = M^e mod n
+ * Decryption:  M = C^d mod n
  *
- * Закритий ключ d знаходиться через розширений алгоритм Евкліда
- * з покроковою таблицею ітерацій.
+ * The private key d is calculated using the Extended Euclidean Algorithm
+ * with a step-by-step iteration table.
  */
 @Service
 public class RsaService {
 
-    // ── Параметри варіанту 6 ──────────────────────────────────────────
+    // ── Parameters of Variant 6 ──────────────────────────────────────────
     public static final long DEFAULT_P   = 13;
     public static final long DEFAULT_Q   = 67;
     public static final long DEFAULT_N   = DEFAULT_P * DEFAULT_Q;              // 871
     public static final long DEFAULT_PHI = (DEFAULT_P - 1) * (DEFAULT_Q - 1); // 792
 
-    // Український алфавіт — 33 літери, індекси 0–32
+    // Ukrainian alphabet — 33 letters, indices 0–32
     public static final String ALPHABET = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ";
 
     // ════════════════════════════════════════════════════════════════
-    // ШИФРУВАННЯ
+    // ENCRYPTION
     // ════════════════════════════════════════════════════════════════
 
     public CipherResult encrypt(String text, String pStr, String qStr, String eStr) {
         List<String> steps = new ArrayList<>();
 
-        // Парсимо параметри
+        // Parse parameters
         long p, q, e;
         try {
             p = Long.parseLong(pStr.trim());
@@ -63,10 +62,10 @@ public class RsaService {
         long n   = p * q;
         long phi = (p - 1) * (q - 1);
 
-        // Кроки: генерація ключів
+        // Steps: key generation
         addKeyGenerationSteps(steps, p, q, n, phi, e);
 
-        // Знаходимо d з таблицею Евкліда
+        // Find d using the Euclidean algorithm table
         long d = addExtendedEuclidSteps(steps, phi, e);
 
         steps.add("КРОК 4 — Формування ключів:");
@@ -74,7 +73,7 @@ public class RsaService {
         steps.add("  Закритий ключ  (d, n) = (" + d + ", " + n + ")");
         steps.add("─".repeat(70));
 
-        // Шифрування тексту
+        // Text encryption
         String normalised = text.toUpperCase();
         steps.add("КРОК 5 — Шифрування символів (C = M^e mod n):");
         steps.add("");
@@ -100,7 +99,7 @@ public class RsaService {
                     shown++;
                 }
             } else {
-                // Не-літера: зберігаємо ASCII-код із маркером #
+                // Non-letter: store the ASCII code with a marker #
                 cipherBlocks.add("#" + (int) ch);
                 if (shown < LIMIT) {
                     steps.add(String.format("%-10s %-8s %-20s %-12s",
@@ -126,7 +125,7 @@ public class RsaService {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // ДЕШИФРУВАННЯ
+    // DECRYPTION
     // ════════════════════════════════════════════════════════════════
 
     public CipherResult decrypt(String cipherText, String nStr, String dStr) {
@@ -207,7 +206,7 @@ public class RsaService {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // ГЕНЕРАЦІЯ ВИПАДКОВОГО e
+    // RANDOM e GENERATION
     // ════════════════════════════════════════════════════════════════
 
     public long generateE(long phi) {
@@ -223,7 +222,7 @@ public class RsaService {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // ВАЛІДАЦІЯ
+    // VALIDATION
     // ════════════════════════════════════════════════════════════════
 
     public String validateParams(long p, long q, long e) {
@@ -242,7 +241,7 @@ public class RsaService {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // ПРИВАТНІ МЕТОДИ
+    // PRIVATE METHODS
     // ════════════════════════════════════════════════════════════════
 
     private void addKeyGenerationSteps(List<String> steps,
@@ -267,8 +266,8 @@ public class RsaService {
     }
 
     /**
-     * Розширений алгоритм Евкліда: знаходить d = e⁻¹ mod phi.
-     * Виводить покрокову таблицю ітерацій у steps.
+     * Extended Euclidean Algorithm: finds d = e⁻¹ mod phi.
+     * Outputs a step-by-step iteration table to steps.
      */
     private long addExtendedEuclidSteps(List<String> steps, long phi, long e) {
         steps.add("══ ПОШУК ЗАКРИТОГО КЛЮЧА d ══");
@@ -285,7 +284,7 @@ public class RsaService {
         long A = phi, B = e;
         long t1 = 0, t2 = 1;
         int iter = 1;
-        long prevT2 = t2; // зберігаємо останній t2 (він стане d)
+        long prevT2 = t2; // Store the last t2 value (it will become d)
 
         while (B != 0) {
             long Q = A / B;
@@ -301,7 +300,7 @@ public class RsaService {
             iter++;
         }
 
-        // Остання рядок — B=0
+        // Last row — B=0
         steps.add(String.format("%-10d %-8s %-10d %-10d %-8s %-10d %-10s %-10s",
                 iter, "—", A, 0, "—", t1, "—", "—"));
         steps.add("─".repeat(78));
@@ -343,7 +342,7 @@ public class RsaService {
         return true;
     }
 
-    // Геттери для контролера
+    // Getters for the controller
     public long getDefaultP()   { return DEFAULT_P; }
     public long getDefaultQ()   { return DEFAULT_Q; }
     public long getDefaultN()   { return DEFAULT_N; }
