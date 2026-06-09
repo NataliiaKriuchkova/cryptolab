@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/controller/Lab6Controller.java
 package ua.edu.cryptolab.controller;
 
 import lombok.RequiredArgsConstructor;
@@ -148,17 +147,28 @@ public class Lab6Controller extends BaseLabController {
     /**
      * Виправляє кодування параметра з multipart форми.
      *
-     * Spring Boot читає текстові параметри multipart/form-data як ISO-8859-1.
-     * Браузер відправляє UTF-8. Тому треба: param.getBytes(ISO_8859_1) → new String(bytes, UTF_8).
-     * Це відновлює правильний Unicode рядок, з якого потім getBytes("windows-1251") дасть вірні байти.
+     * Залежно від версії Spring Boot та наявності CharacterEncodingFilter,
+     * multipart параметри можуть приходити вже як коректний UTF-8 або як
+     * ISO-8859-1 із UTF-8 байтами всередині.
+     *
+     * Стратегія:
+     *   1. Якщо рядок вже містить коректну кирилицю (U+0400–U+04FF) — повертаємо як є.
+     *   2. Інакше — пробуємо ISO-8859-1 → UTF-8 (старий Spring-спосіб).
+     *   3. Якщо після конвертації з'явилась кирилиця — беремо результат.
+     *   4. Інакше — повертаємо оригінал (латиниця чи цифри не потребують виправлення).
      */
     private String fixMultipartEncoding(String s) {
         if (s == null) return "";
+        // Перевіряємо чи є вже коректна кирилиця (U+0400–U+04FF)
+        boolean alreadyCyrillic = s.chars().anyMatch(c -> c >= 0x0400 && c <= 0x04FF);
+        if (alreadyCyrillic) return s;  // Spring вже декодував правильно
         try {
             byte[] rawBytes = s.getBytes(StandardCharsets.ISO_8859_1);
-            return new String(rawBytes, StandardCharsets.UTF_8);
+            String fixed = new String(rawBytes, StandardCharsets.UTF_8);
+            boolean fixedHasCyrillic = fixed.chars().anyMatch(c -> c >= 0x0400 && c <= 0x04FF);
+            return fixedHasCyrillic ? fixed : s;
         } catch (Exception e) {
-            return s; // якщо не вдалось — повертаємо як є
+            return s;
         }
     }
 

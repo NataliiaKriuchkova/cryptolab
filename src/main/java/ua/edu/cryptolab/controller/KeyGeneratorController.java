@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/controller/KeyGeneratorController.java
 package ua.edu.cryptolab.controller;
 
 import lombok.RequiredArgsConstructor;

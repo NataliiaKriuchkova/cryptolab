@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/controller/BaseLabController.java
 package ua.edu.cryptolab.controller;
 
 import org.springframework.ui.Model;

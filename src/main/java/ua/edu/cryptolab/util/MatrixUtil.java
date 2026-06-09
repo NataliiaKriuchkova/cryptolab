@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/util/MatrixUtil.java
 package ua.edu.cryptolab.util;
 
 /**

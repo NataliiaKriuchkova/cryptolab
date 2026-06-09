@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/cryptanalysis/CryptanalysisService.java
 package ua.edu.cryptolab.service.cryptanalysis;
 
 import org.springframework.stereotype.Service;

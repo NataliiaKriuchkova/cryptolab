@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/hash/HashService.java
 package ua.edu.cryptolab.service.hash;
 
 import org.springframework.stereotype.Service;

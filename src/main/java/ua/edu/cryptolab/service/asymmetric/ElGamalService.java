@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/asymmetric/ElGamalService.java
 package ua.edu.cryptolab.service.asymmetric;
 
 import org.springframework.stereotype.Service;

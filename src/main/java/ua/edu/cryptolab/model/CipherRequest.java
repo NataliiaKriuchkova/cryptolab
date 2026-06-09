@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/model/CipherRequest.java
 package ua.edu.cryptolab.model;
 
 import lombok.Data;

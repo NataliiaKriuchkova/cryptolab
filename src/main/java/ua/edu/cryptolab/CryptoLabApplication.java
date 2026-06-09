@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/CryptoLabApplication.java
 package ua.edu.cryptolab;
 
 import org.springframework.boot.SpringApplication;

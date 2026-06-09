@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/controller/Lab7Controller.java
 package ua.edu.cryptolab.controller;
 
 import lombok.RequiredArgsConstructor;

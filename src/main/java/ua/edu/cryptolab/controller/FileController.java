@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/controller/FileController.java
 package ua.edu.cryptolab.controller;
 
 import org.springframework.http.HttpHeaders;

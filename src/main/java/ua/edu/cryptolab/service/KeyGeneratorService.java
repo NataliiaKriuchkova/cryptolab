@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/KeyGeneratorService.java
 package ua.edu.cryptolab.service;
 
 import org.springframework.stereotype.Service;

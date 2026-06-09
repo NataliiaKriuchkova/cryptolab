@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/model/LabInfo.java
 package ua.edu.cryptolab.model;
 
 import lombok.AllArgsConstructor;

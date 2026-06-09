@@ -1,4 +1,3 @@
-// src/main/resources/static/js/cryptolab.js
 
 'use strict';
 

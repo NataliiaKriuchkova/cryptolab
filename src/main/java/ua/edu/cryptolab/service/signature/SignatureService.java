@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/signature/SignatureService.java
 package ua.edu.cryptolab.service.signature;
 
 import org.springframework.stereotype.Service;

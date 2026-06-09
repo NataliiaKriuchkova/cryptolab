@@ -1,4 +1,3 @@
-// src/main/java/ua/edu/cryptolab/service/cipher/CipherService.java
 package ua.edu.cryptolab.service.cipher;
 
 import ua.edu.cryptolab.model.CipherRequest;
